@@ -1400,7 +1400,7 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(){
- // V1.33 — render the DOM/CSS in vertical SVG tiles to avoid decoding one
+ // V1.35 — render the DOM/CSS in vertical SVG tiles to avoid decoding one
  // full-height intermediate raster image on memory-constrained mobile browsers.
  const exportWidth=1440;
  const maxOutputWidth=1600;
@@ -1468,10 +1468,47 @@ async function buildAnnualGridCanvas(){
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const clonedImages=Array.from(clone.querySelectorAll("img"));
-  await Promise.all(clonedImages.map(async img=>{
-   if(!img.getAttribute("src"))return;
+  // V1.35 — make every exported image origin-clean before SVG rasterization.
+  // Remote image URLs are fetched with CORS and embedded as data URLs so the
+  // SVG/foreignObject raster cannot taint the final canvas.
+  async function blobToDataURL(blob){
+   return await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(new Error("图片资源转换失败。"));
+    reader.readAsDataURL(blob);
+   });
+  }
+  await Promise.all(clonedImages.map(async (img,index)=>{
+   const source=img.getAttribute("src")||img.src;
+   if(!source)return;
+   img.removeAttribute("srcset");
+   img.removeAttribute("sizes");
+   if(/^https?:/i.test(source)){
+    try{
+     const response=await fetch(source,{mode:"cors",credentials:"omit",cache:"force-cache"});
+     if(!response.ok)throw new Error("HTTP "+response.status);
+     const blob=await response.blob();
+     if(!blob.type.startsWith("image/"))throw new Error("返回内容不是图片");
+     img.setAttribute("src",await blobToDataURL(blob));
+    }catch(error){
+     const host=(()=>{try{return new URL(source).host;}catch(e){return "外部图片";}})();
+     throw new Error(`第${index+1}张图片来自${host}，浏览器无法跨域读取。请将该图片重新上传到作品卡片后再导出。`);
+    }
+   }else if(/^blob:/i.test(source)){
+    try{
+     const response=await fetch(source);
+     const blob=await response.blob();
+     img.setAttribute("src",await blobToDataURL(blob));
+    }catch(error){
+     throw new Error(`第${index+1}张图片无法安全读取，请重新上传该图片。`);
+    }
+   }else if(!/^data:image\//i.test(source)){
+    throw new Error(`第${index+1}张图片不是可安全导出的本地图片，请重新上传。`);
+   }
+   img.crossOrigin="anonymous";
    if(img.decode){try{await img.decode();}catch(e){}}
-   if(!img.complete||!img.naturalWidth)throw new Error("有图片尚未加载完成，请刷新页面后重试。");
+   if(!img.complete||!img.naturalWidth)throw new Error(`第${index+1}张图片尚未加载完成，请重新上传后再试。`);
   }));
   const height=Math.ceil(clone.getBoundingClientRect().height);
   if(!height||height>12000)throw new Error("导出画布高度异常，请检查页面内容。");
@@ -1529,6 +1566,10 @@ async function buildAnnualGridCanvas(){
      raster.src=svgURL;
     });
     ctx.drawImage(raster,0,0,outputWidth,tileH,0,yOut,outputWidth,tileH);
+    // Fail at the first offending tile with a precise diagnosis, not later at toBlob().
+    try{ctx.getImageData(0,0,1,1);}catch(error){
+     throw new Error("导出画布仍包含跨域图片，浏览器安全策略禁止编码。请重新上传相关图片后重试。");
+    }
     raster.src="";
    }finally{URL.revokeObjectURL(svgURL);}
    // Yield between tiles so mobile browsers can reclaim temporary raster memory.
@@ -1556,7 +1597,7 @@ async function canvasToBlob(canvas,mime,quality){
   }
  });
 }
-// V1.34 — progressive memory recovery: retry encoding at smaller dimensions.
+// V1.35 — progressive memory recovery: retry encoding at smaller dimensions.
 // The original canvas is explicitly released after each successful downscale.
 async function canvasToBlobWithFallback(sourceCanvas,mime,quality){
  let canvas=sourceCanvas;
