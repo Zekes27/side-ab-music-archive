@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.31</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.32</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1323,13 +1323,16 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){manageBackdrop.hidd
 
 document.getElementById("clear").onclick=async()=>{if(!confirm("确定清空当前设备中保存的全部图片、作品信息与评语？此操作不会影响其他访问者。"))return;try{await idbDelete("current");}catch(e){}try{localStorage.removeItem(key);}catch(e){}manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");location.reload();};
 
-function showImageExportPreview(dataURL,filename){
+let activeExportObjectURL=null;
+function showImageExportPreview(imageURL,filename){
  const preview=document.getElementById("imageExportPreview");
  const image=document.getElementById("imageExportPreviewImg");
  const title=document.getElementById("imageExportTitle");
  const fallback=document.getElementById("imageExportFallback");
+ if(activeExportObjectURL){URL.revokeObjectURL(activeExportObjectURL);activeExportObjectURL=null;}
+ activeExportObjectURL=imageURL;
  image.removeAttribute("src");
- image.src=dataURL;
+ image.src=imageURL;
  image.alt=filename;
  image.style.webkitTouchCallout="default";
  image.style.webkitUserSelect="auto";
@@ -1346,6 +1349,7 @@ function closeImageExportPreview(){
  document.body.style.overflow="";
  const image=document.getElementById("imageExportPreviewImg");
  image.removeAttribute("src");
+ if(activeExportObjectURL){URL.revokeObjectURL(activeExportObjectURL);activeExportObjectURL=null;}
 }
 document.getElementById("imageExportClose").onclick=closeImageExportPreview;
 document.getElementById("imageExportPreview").addEventListener("click",event=>{
@@ -1396,11 +1400,10 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(){
- // V1.31 — export the real page DOM instead of manually redrawing typography and borders.
- // A fixed desktop-width clone preserves the site's own CSS while keeping the 3×3 + 3 layout.
+ // V1.32 — render the actual DOM/CSS, then choose a safe raster size for the device.
  const exportWidth=1440;
- const outputWidth=2400;
- const scale=outputWidth/exportWidth;
+ const maxOutputWidth=1800;
+ const maxPixels=7_500_000;
  const livePage=document.querySelector(".page");
  if(!livePage)throw new Error("无法找到年度收藏页面。");
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
@@ -1417,7 +1420,6 @@ async function buildAnnualGridCanvas(){
   "color:"+bodyStyle.color,"font-family:"+bodyStyle.fontFamily,
   "font-size:"+bodyStyle.fontSize,"line-height:"+bodyStyle.lineHeight
  ].join(";")+";";
- // Carry active theme variables from the live body into the isolated capture root.
  for(let i=0;i<bodyStyle.length;i++){
   const name=bodyStyle[i];
   if(name&&name.startsWith("--"))root.style.setProperty(name,bodyStyle.getPropertyValue(name));
@@ -1430,25 +1432,21 @@ async function buildAnnualGridCanvas(){
  clone.style.setProperty("overflow","visible","important");
  root.appendChild(clone);
 
- // Preserve live form values in the DOM snapshot.
  const liveControls=livePage.querySelectorAll("input,textarea,select");
  const clonedControls=clone.querySelectorAll("input,textarea,select");
  liveControls.forEach((control,index)=>{
   const target=clonedControls[index];
   if(!target)return;
   if(control.tagName==="TEXTAREA"){
-   target.value=control.value;
-   target.textContent=control.value;
+   target.value=control.value;target.textContent=control.value;
   }else if(control.tagName==="SELECT"){
    target.value=control.value;
    Array.from(target.options).forEach(option=>option.toggleAttribute("selected",option.value===control.value));
   }else if(control.type!=="file"){
-   target.value=control.value;
-   target.setAttribute("value",control.value);
+   target.value=control.value;target.setAttribute("value",control.value);
   }
  });
 
- // Do not render editing affordances, but retain the masthead identity and all visual content.
  const captureStyle=document.createElement("style");
  captureStyle.textContent=`
   .capture-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
@@ -1466,7 +1464,6 @@ async function buildAnnualGridCanvas(){
  root.prepend(captureStyle);
  document.body.appendChild(root);
  try{
-  // Wait for layout, fonts and all embedded user-uploaded data-URL images.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const clonedImages=Array.from(clone.querySelectorAll("img"));
   await Promise.all(clonedImages.map(async img=>{
@@ -1477,13 +1474,10 @@ async function buildAnnualGridCanvas(){
   const height=Math.ceil(clone.getBoundingClientRect().height);
   if(!height||height>12000)throw new Error("导出画布高度异常，请检查页面内容。");
 
-  // Serialize the same inline styles and cloned DOM into an SVG foreignObject.
-  // All uploaded artwork is stored as data URLs, avoiding cross-origin canvas tainting.
-  const styles=Array.from(document.querySelectorAll("head style")).map(style=>{
-   return style.textContent
-    .replace(/body\.pure-mode/g,".capture-root.pure-mode")
-    .replace(/body\[data-theme/g,".capture-root[data-theme");
-  }).join("\n");
+  const styles=Array.from(document.querySelectorAll("head style")).map(style=>
+   style.textContent.replace(/body\.pure-mode/g,".capture-root.pure-mode")
+    .replace(/body\[data-theme/g,".capture-root[data-theme")
+  ).join("\n");
   const svgNS="http://www.w3.org/2000/svg";
   const htmlNS="http://www.w3.org/1999/xhtml";
   const svg=document.createElementNS(svgNS,"svg");
@@ -1504,30 +1498,44 @@ async function buildAnnualGridCanvas(){
   htmlRoot.appendChild(styleNode);
   htmlRoot.appendChild(clone.cloneNode(true));
   foreign.appendChild(htmlRoot);svg.appendChild(foreign);
+
   const serialized=new XMLSerializer().serializeToString(svg);
   const svgBlob=new Blob([serialized],{type:"image/svg+xml;charset=utf-8"});
   const svgURL=URL.createObjectURL(svgBlob);
   try{
    const raster=new Image();
-   raster.decoding="sync";
+   raster.decoding="async";
    await new Promise((resolve,reject)=>{
     raster.onload=resolve;
-    raster.onerror=()=>reject(new Error("当前浏览器无法渲染网页样式导出，请使用系统浏览器重试。"));
+    raster.onerror=()=>reject(new Error("当前浏览器无法渲染网页样式导出，请尝试系统浏览器。"));
     raster.src=svgURL;
    });
+
+   // Keep the complete 3-column composition but cap total pixels to protect mobile memory.
+   const scale=Math.min(maxOutputWidth/exportWidth,Math.sqrt(maxPixels/(exportWidth*height)));
+   const outputWidth=Math.max(1,Math.floor(exportWidth*scale));
+   const outputHeight=Math.max(1,Math.floor(height*scale));
    const canvas=document.createElement("canvas");
-   canvas.width=outputWidth;
-   canvas.height=Math.ceil(height*scale);
+   canvas.width=outputWidth;canvas.height=outputHeight;
    const ctx=canvas.getContext("2d",{alpha:false});
    if(!ctx)throw new Error("当前浏览器无法创建图片画布。");
    ctx.fillStyle=bodyStyle.backgroundColor||"#414141";
-   ctx.fillRect(0,0,canvas.width,canvas.height);
-   ctx.drawImage(raster,0,0,canvas.width,canvas.height);
+   ctx.fillRect(0,0,outputWidth,outputHeight);
+   ctx.drawImage(raster,0,0,outputWidth,outputHeight);
    return canvas;
   }finally{URL.revokeObjectURL(svgURL);}
- }finally{
-  root.remove();
- }
+ }finally{root.remove();}
+}
+async function canvasToBlob(canvas,mime,quality){
+ return await new Promise((resolve,reject)=>{
+  if(!canvas.toBlob){reject(new Error("当前浏览器不支持稳定的图片编码，请升级浏览器。"));return;}
+  try{
+   canvas.toBlob(blob=>{
+    if(blob&&blob.size>0)resolve(blob);
+    else reject(new Error("图片编码失败。请减少图片数量或更换浏览器后重试。"));
+   },mime,quality);
+  }catch(error){reject(new Error("图片编码失败，当前设备可用内存不足。请稍后重试。"));}
+ });
 }
 async function exportCatalogue(format){
  const exportButtons=document.querySelectorAll("#exportPng,#exportJpg");
@@ -1536,11 +1544,9 @@ async function exportCatalogue(format){
   const canvas=await buildAnnualGridCanvas();
   const mime=format==="jpg"?"image/jpeg":"image/png";
   const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards.${format}`;
-  let dataURL;
-  try{dataURL=canvas.toDataURL(mime,format==="jpg"?.94:undefined);}
-  catch(error){throw new Error("图片编码失败。请减少超大尺寸图片后重试。");}
-  if(!dataURL||dataURL==="data:,")throw new Error("图片生成失败，画布尺寸可能超出设备限制。");
-  showImageExportPreview(dataURL,filename);
+  const blob=await canvasToBlob(canvas,mime,format==="jpg"?.92:undefined);
+  const imageURL=URL.createObjectURL(blob);
+  showImageExportPreview(imageURL,filename);
  }catch(error){
   console.error("SIDE A / B export error:",error);
   alert("图片导出失败："+(error&&error.message?error.message:"请刷新页面后重试。"));
