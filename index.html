@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.25</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.26</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -379,8 +379,8 @@ body{padding-top:var(--topbar-height)}
 .manage-label{margin-bottom:10px}
 .manage-action{width:100%;display:flex;justify-content:space-between;align-items:center;border:1px solid #222;background:#111;color:#fff;padding:13px 14px;font-size:11px;cursor:pointer}
 .manage-action:hover{background:#333}
-.export-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.export-options button{position:relative;min-height:76px;text-align:left;padding:10px;border:1px solid #b8b8b2;background:transparent;color:#111;cursor:pointer;display:flex;flex-direction:column;gap:5px}
+.export-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.export-options button{width:100%;position:relative;min-height:76px;text-align:left;padding:10px;border:1px solid #b8b8b2;background:transparent;color:#111;cursor:pointer;display:flex;flex-direction:column;gap:5px}
 .export-options button:hover{border-color:#111;background:#e5e4de}
 .export-options b{font-size:15px}
 .export-options span{font-size:9px;color:#666}
@@ -1137,7 +1137,17 @@ body{padding-top:var(--topbar-height,84px)!important;}
 <div class="smallprint"><span id="storageStatus" role="status" aria-live="polite">本地自动保存已启用 · 数据仅保存在当前浏览器</span><br>图片与文字仅保存在当前设备的浏览器中，不会上传至服务器或与其他访问者共享。建议定期导出备份。封面统一以 1:1 正方形填充显示，原始图片文件不会被修改。</div>
 <footer class="footer"><span>ONE YEAR. ONE RECORD.</span><span>SIDE A / B · PERSONAL ARCHIVE</span><span>09 + 03</span></footer>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<div id="imageExportPreview" hidden style="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.96);color:#fff;overflow:auto;padding:18px;box-sizing:border-box;text-align:center">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 14px;max-width:900px">
+  <strong id="imageExportTitle" style="font-size:15px">图片已生成</strong>
+  <button id="imageExportClose" type="button" style="border:1px solid #777;background:transparent;color:#fff;border-radius:20px;padding:8px 14px;font-size:14px">关闭 ×</button>
+ </div>
+ <p style="font-size:14px;line-height:1.7;color:#ddd;margin:0 auto 14px;max-width:700px">请长按下方图片，在系统菜单中选择「保存到照片」或「保存图片」。</p>
+ <img id="imageExportPreviewImg" alt="年度音乐收藏导出图片" style="display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid #555;touch-action:pan-y">
+ <a id="imageExportDownload" href="#" download="SIDE_AB_Annual_Awards.png" style="display:inline-block;margin:18px auto 28px;padding:12px 22px;border-radius:24px;background:#f2f2ed;color:#111;text-decoration:none;font-size:14px">下载图片文件</a>
+</div>
+
 <script>
 const A=[
 ["最佳新专辑","仅限当年发行","当年发行，并且在总结年份实际聆听的新专辑。"],
@@ -1312,21 +1322,74 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");themeMenu.hidden=true;themeTrigger.setAttribute("aria-expanded","false");}});
 
 document.getElementById("clear").onclick=async()=>{if(!confirm("确定清空当前设备中保存的全部图片、作品信息与评语？此操作不会影响其他访问者。"))return;try{await idbDelete("current");}catch(e){}try{localStorage.removeItem(key);}catch(e){}manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");location.reload();};
+let html2canvasLoadPromise=null;
+function loadHtml2Canvas(){
+ if(typeof window.html2canvas==="function")return Promise.resolve(window.html2canvas);
+ if(html2canvasLoadPromise)return html2canvasLoadPromise;
+ const sources=[
+  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+  "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js",
+  "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+ ];
+ html2canvasLoadPromise=(async()=>{
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement("script");
+     script.src=src;
+     script.async=true;
+     script.onload=()=>resolve();
+     script.onerror=()=>{script.remove();reject(new Error("组件加载失败"));};
+     document.head.appendChild(script);
+    });
+    if(typeof window.html2canvas==="function")return window.html2canvas;
+   }catch(error){}
+  }
+  throw new Error("图片渲染组件无法从当前浏览器网络加载。请在可访问公共 CDN 的系统浏览器中打开后重试。");
+ })();
+ return html2canvasLoadPromise;
+}
+function showImageExportPreview(blob,filename){
+ const preview=document.getElementById("imageExportPreview");
+ const image=document.getElementById("imageExportPreviewImg");
+ const download=document.getElementById("imageExportDownload");
+ const title=document.getElementById("imageExportTitle");
+ if(window.__sideabExportPreviewUrl)URL.revokeObjectURL(window.__sideabExportPreviewUrl);
+ const url=URL.createObjectURL(blob);
+ window.__sideabExportPreviewUrl=url;
+ image.src=url;
+ download.href=url;
+ download.download=filename;
+ title.textContent=filename;
+ preview.hidden=false;
+ document.body.style.overflow="hidden";
+}
+function closeImageExportPreview(){
+ const preview=document.getElementById("imageExportPreview");
+ preview.hidden=true;
+ document.body.style.overflow="";
+ const image=document.getElementById("imageExportPreviewImg");
+ image.removeAttribute("src");
+ if(window.__sideabExportPreviewUrl){
+  URL.revokeObjectURL(window.__sideabExportPreviewUrl);
+  window.__sideabExportPreviewUrl=null;
+ }
+}
+document.getElementById("imageExportClose").onclick=closeImageExportPreview;
+document.getElementById("imageExportPreview").addEventListener("click",event=>{
+ if(event.target.id==="imageExportPreview")closeImageExportPreview();
+});
 async function exportCatalogue(format){
  const source=document.querySelector(".page");
  const exportButtons=document.querySelectorAll("#exportPng,#exportJpg");
  exportButtons.forEach(button=>button.disabled=true);
  try{
-  if(typeof window.html2canvas!=="function"){
-   throw new Error("图片渲染组件尚未加载，请刷新页面后重试。");
-  }
-  // Wait for every embedded artwork image to finish decoding before capture.
+  const render=await loadHtml2Canvas();
   const images=[...source.querySelectorAll(".art img")];
   await Promise.all(images.map(async image=>{
    if(!image.src)return;
-   if(image.decode){
-    try{await image.decode();}catch(e){}
-   }else if(!image.complete){
+   if(image.decode){try{await image.decode();}catch(e){}}
+   else if(!image.complete){
     await new Promise(resolve=>{
      image.addEventListener("load",resolve,{once:true});
      image.addEventListener("error",resolve,{once:true});
@@ -1336,45 +1399,37 @@ async function exportCatalogue(format){
   const rect=source.getBoundingClientRect();
   const width=Math.ceil(Math.max(source.scrollWidth,rect.width));
   const height=Math.ceil(source.scrollHeight);
-  const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.matchMedia("(max-width: 760px)").matches;
-  const maxPixels=isMobile?10000000:30000000;
-  const maxSide=isMobile?7000:12000;
+  const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.matchMedia("(max-width:760px)").matches;
+  const maxPixels=isMobile?8500000:28000000;
+  const maxSide=isMobile?6500:12000;
   const scale=Math.max(.5,Math.min(2,Math.sqrt(maxPixels/(width*height)),maxSide/width,maxSide/height));
-  const canvas=await window.html2canvas(source,{
+  const canvas=await render(source,{
    scale,
    useCORS:true,
    allowTaint:false,
    backgroundColor:getComputedStyle(document.body).backgroundColor||"#414141",
    logging:false,
-   imageTimeout:15000,
+   imageTimeout:12000,
    width,
    height,
    windowWidth:Math.max(document.documentElement.clientWidth,width),
    scrollX:0,
    scrollY:0,
    onclone:clonedDocument=>{
-    const clonedSource=clonedDocument.querySelector(".page");
-    clonedDocument.querySelectorAll(".masthead-actions,.masthead-nav,.upload-hint,input[type=file],#manageBackdrop").forEach(el=>el.remove());
+    clonedDocument.querySelectorAll(".masthead-actions,.masthead-nav,.upload-hint,input[type=file],#manageBackdrop,#imageExportPreview").forEach(el=>el.remove());
     clonedDocument.querySelectorAll(".note").forEach(el=>el.style.display="none");
     const topbar=clonedDocument.querySelector("#topbar");
     if(topbar){
-     topbar.style.position="relative";
-     topbar.style.top="auto";
-     topbar.style.left="auto";
-     topbar.style.right="auto";
-     topbar.style.width="100%";
+     topbar.style.position="relative";topbar.style.top="auto";topbar.style.left="auto";topbar.style.right="auto";topbar.style.width="100%";
     }
+    const clonedSource=clonedDocument.querySelector(".page");
     if(clonedSource){
-     clonedSource.style.width=width+"px";
-     clonedSource.style.maxWidth="none";
-     clonedSource.style.margin="0";
-     clonedSource.style.transform="none";
+     clonedSource.style.width=width+"px";clonedSource.style.maxWidth="none";clonedSource.style.margin="0";clonedSource.style.transform="none";
     }
-    // Ensure artwork remains embedded as data URLs in the cloned DOM.
-    const originalImages=source.querySelectorAll(".art img");
-    const cloneImages=clonedDocument.querySelectorAll(".art img");
-    originalImages.forEach((image,index)=>{
-     const copy=cloneImages[index];
+    const originals=source.querySelectorAll(".art img");
+    const copies=clonedDocument.querySelectorAll(".art img");
+    originals.forEach((image,index)=>{
+     const copy=copies[index];
      if(copy){
       const embedded=image.currentSrc||image.src||"";
       if(embedded.startsWith("data:image/"))copy.src=embedded;
@@ -1386,15 +1441,13 @@ async function exportCatalogue(format){
   const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards.${format}`;
   const blob=await new Promise((resolve,reject)=>{
    try{
-    if(canvas.toBlob){
-     canvas.toBlob(result=>result?resolve(result):reject(new Error("图片编码失败，请降低图片数量或重试。")),mime,0.94);
-    }else{
-     resolve(dataURLtoBlob(canvas.toDataURL(mime,0.94)));
-    }
+    if(canvas.toBlob)canvas.toBlob(result=>result?resolve(result):reject(new Error("图片编码失败，请减少图片尺寸后重试。")),mime,.94);
+    else resolve(dataURLtoBlob(canvas.toDataURL(mime,.94)));
    }catch(error){reject(error);}
   });
+  // Use the system share sheet where available; otherwise show an actual image in-page
+  // so users in embedded browsers can long-press and save it to their photo library.
   const file=new File([blob],filename,{type:mime});
-  // Use the native share sheet when the browser supports sharing image files.
   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
    try{
     await navigator.share({files:[file],title:filename});
@@ -1403,30 +1456,7 @@ async function exportCatalogue(format){
     if(error&&error.name==="AbortError")return;
    }
   }
-  const outputUrl=URL.createObjectURL(blob);
-  const link=document.createElement("a");
-  link.href=outputUrl;
-  link.download=filename;
-  link.target="_blank";
-  link.rel="noopener";
-  link.textContent="保存图片";
-  link.style.cssText="position:fixed;z-index:99999;left:50%;bottom:24px;transform:translateX(-50%);padding:14px 22px;background:#111;color:#fff;border-radius:24px;text-decoration:none;font-size:14px;";
-  document.body.appendChild(link);
-  if(isMobile){
-   // Open the generated image in a separate tab; users can save it from the image viewer.
-   const opened=window.open(outputUrl,"_blank");
-   if(!opened){
-    link.textContent="点击此处打开并保存图片";
-    link.onclick=()=>{link.remove();};
-   }else{
-    link.textContent="图片已生成 · 如未自动保存，请长按图片";
-    setTimeout(()=>link.remove(),8000);
-   }
-  }else{
-   link.click();
-   link.remove();
-  }
-  setTimeout(()=>URL.revokeObjectURL(outputUrl),120000);
+  showImageExportPreview(blob,filename);
  }catch(error){
   console.error("SIDE A / B export error:",error);
   alert("图片导出失败："+(error&&error.message?error.message:"请刷新页面后重试。"));
