@@ -1400,7 +1400,7 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(){
- // V1.35 — render the DOM/CSS in vertical SVG tiles to avoid decoding one
+ // V1.36 — render the DOM/CSS in vertical SVG tiles to avoid decoding one
  // full-height intermediate raster image on memory-constrained mobile browsers.
  const exportWidth=1440;
  const maxOutputWidth=1600;
@@ -1467,49 +1467,108 @@ async function buildAnnualGridCanvas(){
  document.body.appendChild(root);
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const clonedImages=Array.from(clone.querySelectorAll("img"));
-  // V1.35 — make every exported image origin-clean before SVG rasterization.
-  // Remote image URLs are fetched with CORS and embedded as data URLs so the
-  // SVG/foreignObject raster cannot taint the final canvas.
-  async function blobToDataURL(blob){
-   return await new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onload=()=>resolve(reader.result);
-    reader.onerror=()=>reject(new Error("图片资源转换失败。"));
-    reader.readAsDataURL(blob);
-   });
+  // V1.36 — sanitize ALL image-bearing DOM/CSS resources, not only <img>.
+  // A single CSS background or inline SVG <image> can taint the export canvas.
+  const resourceCache=new Map();
+  async function resourceAsDataURL(rawURL,label){
+   if(!rawURL||rawURL==="none")return rawURL;
+   const absolute=new URL(rawURL,document.baseURI).href;
+   if(/^data:/i.test(absolute))return absolute;
+   if(resourceCache.has(absolute))return resourceCache.get(absolute);
+   const promise=(async()=>{
+    let response;
+    try{
+     response=await fetch(absolute,{mode:"cors",credentials:"omit",cache:"force-cache"});
+    }catch(error){
+     let host="未知来源";try{host=new URL(absolute).host;}catch(e){}
+     throw new Error(`${label}引用了无法跨域读取的图片资源（${host}）。请将该素材重新上传到本页面，或改用允许 CORS 的图片地址。`);
+    }
+    if(!response.ok)throw new Error(`${label}图片读取失败（HTTP ${response.status}）。`);
+    const blob=await response.blob();
+    if(!blob.type.startsWith("image/"))throw new Error(`${label}引用的资源不是有效图片。`);
+    return await new Promise((resolve,reject)=>{
+     const reader=new FileReader();
+     reader.onload=()=>resolve(reader.result);
+     reader.onerror=()=>reject(new Error(`${label}图片转换失败。`));
+     reader.readAsDataURL(blob);
+    });
+   })();
+   resourceCache.set(absolute,promise);
+   try{return await promise;}catch(error){resourceCache.delete(absolute);throw error;}
   }
-  await Promise.all(clonedImages.map(async (img,index)=>{
-   const source=img.getAttribute("src")||img.src;
-   if(!source)return;
-   img.removeAttribute("srcset");
-   img.removeAttribute("sizes");
-   if(/^https?:/i.test(source)){
-    try{
-     const response=await fetch(source,{mode:"cors",credentials:"omit",cache:"force-cache"});
-     if(!response.ok)throw new Error("HTTP "+response.status);
-     const blob=await response.blob();
-     if(!blob.type.startsWith("image/"))throw new Error("返回内容不是图片");
-     img.setAttribute("src",await blobToDataURL(blob));
-    }catch(error){
-     const host=(()=>{try{return new URL(source).host;}catch(e){return "外部图片";}})();
-     throw new Error(`第${index+1}张图片来自${host}，浏览器无法跨域读取。请将该图片重新上传到作品卡片后再导出。`);
-    }
-   }else if(/^blob:/i.test(source)){
-    try{
-     const response=await fetch(source);
-     const blob=await response.blob();
-     img.setAttribute("src",await blobToDataURL(blob));
-    }catch(error){
-     throw new Error(`第${index+1}张图片无法安全读取，请重新上传该图片。`);
-    }
-   }else if(!/^data:image\//i.test(source)){
-    throw new Error(`第${index+1}张图片不是可安全导出的本地图片，请重新上传。`);
+  async function inlineCSSURLs(value,label){
+   if(!value||!/url\(/i.test(value))return value;
+   const matches=[...value.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)];
+   let result=value;
+   for(const match of matches){
+    const raw=match[2].trim();
+    if(!raw||/^data:/i.test(raw))continue;
+    const dataURL=await resourceAsDataURL(raw,label);
+    result=result.replace(match[0],`url("${dataURL}")`);
    }
-   img.crossOrigin="anonymous";
-   if(img.decode){try{await img.decode();}catch(e){}}
-   if(!img.complete||!img.naturalWidth)throw new Error(`第${index+1}张图片尚未加载完成，请重新上传后再试。`);
-  }));
+   return result;
+  }
+  const allNodes=[clone,...clone.querySelectorAll("*")];
+  for(let index=0;index<allNodes.length;index++){
+   const node=allNodes[index];
+   const label=`第${index+1}个页面元素`;
+   if(node instanceof HTMLImageElement){
+    const source=node.getAttribute("src")||node.src;
+    if(source){
+     node.removeAttribute("srcset");node.removeAttribute("sizes");
+     node.setAttribute("src",await resourceAsDataURL(source,label));
+     if(node.decode){try{await node.decode();}catch(e){}}
+     if(!node.complete||!node.naturalWidth)throw new Error(`${label}中的图片尚未加载完成，请重新上传。`);
+    }
+   }
+   if(node instanceof SVGImageElement){
+    const source=node.getAttribute("href")||node.getAttributeNS("http://www.w3.org/1999/xlink","href");
+    if(source){
+     const dataURL=await resourceAsDataURL(source,label);
+     node.setAttribute("href",dataURL);
+     node.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",dataURL);
+    }
+   }
+   if(node instanceof HTMLVideoElement&&node.poster){
+    node.poster=await resourceAsDataURL(node.poster,label);
+   }
+   const style=getComputedStyle(node);
+   for(const property of ["backgroundImage","borderImageSource","maskImage","webkitMaskImage","listStyleImage"]){
+    const value=style[property];
+    if(value&&/url\(/i.test(value)){
+     const dataValue=await inlineCSSURLs(value,label);
+     const cssName=property.replace(/[A-Z]/g,m=>"-"+m.toLowerCase());
+     node.style.setProperty(cssName,dataValue,"important");
+    }
+   }
+   const inline=node.getAttribute("style");
+   if(inline&&/url\(/i.test(inline)){
+    node.setAttribute("style",await inlineCSSURLs(inline,label));
+   }
+  }
+  // Also sanitize image URLs used by pseudo-elements, which are not DOM nodes.
+  const pseudoRules=[];
+  for(let index=0;index<allNodes.length;index++){
+   const node=allNodes[index];
+   for(const pseudo of ["::before","::after"]){
+    const ps=getComputedStyle(node,pseudo);
+    for(const property of ["content","backgroundImage","borderImageSource"]){
+     const value=ps[property];
+     if(value&&/url\(/i.test(value)){
+      const dataValue=await inlineCSSURLs(value,`第${index+1}个元素的${pseudo}伪元素`);
+      const cssName=property.replace(/[A-Z]/g,m=>"-"+m.toLowerCase());
+      const selector=`[data-export-resource="${index}"]${pseudo}`;
+      node.setAttribute("data-export-resource",String(index));
+      pseudoRules.push(`${selector}{${cssName}:${dataValue}!important}`);
+     }
+    }
+   }
+  }
+  if(pseudoRules.length){
+   const pseudoStyle=document.createElement("style");
+   pseudoStyle.textContent=pseudoRules.join("\n");
+   root.appendChild(pseudoStyle);
+  }
   const height=Math.ceil(clone.getBoundingClientRect().height);
   if(!height||height>12000)throw new Error("导出画布高度异常，请检查页面内容。");
 
