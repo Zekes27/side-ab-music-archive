@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.23</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.24</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1048,12 +1048,15 @@ body[data-theme="purple"]{--line-main:rgba(48,38,56,.42)!important;--line-soft:r
 }
 .smallprint #storageStatus{display:inline-block;color:inherit;font-weight:700;letter-spacing:.02em}
 </style>
-\n
-<style id="v1-23-mobile-layout-and-type-fix">
-/* V1.23: remove duplicate top offset; sticky masthead already occupies document flow. */
-html,body{margin:0!important;padding-top:0!important;}
-.masthead#topbar{position:sticky!important;top:0!important;}
-/* V1.23: increase award metadata and editable text by 30%. */
+
+<style id="v1-24-topbar-and-export-fix">
+/* V1.24: fixed masthead starts at the actual viewport top. Its height is
+   reserved for page content only, never as a blank region above the bar. */
+html,body{margin:0!important;}
+body{padding-top:var(--topbar-height,84px)!important;}
+.masthead#topbar{position:fixed!important;top:0!important;left:0!important;right:0!important;z-index:1000!important;}
+.page{margin-top:0!important;}
+/* Preserve the approved V1.23 typography increase. */
 .award-name{font-size:14.3px!important;line-height:1.35!important;}
 .rule{font-size:11.7px!important;line-height:1.5!important;}
 .entry-fields .album-field{font-size:16.9px!important;line-height:1.5!important;}
@@ -1328,6 +1331,17 @@ async function exportCatalogue(format){
   copy.replaceWith(div);
  });
  // Inline computed styles for the SVG foreignObject renderer.
+ /* Keep uploaded artwork embedded in the export clone. Never let a remote
+    image URL enter the canvas export pipeline. */
+ const sourceImages=source.querySelectorAll(".art img");
+ const clonedImages=clone.querySelectorAll(".art img");
+ sourceImages.forEach((image,i)=>{
+  const copy=clonedImages[i];
+  if(!copy)return;
+  const imageSrc=image.currentSrc||image.src||"";
+  if(imageSrc.startsWith("data:image/"))copy.setAttribute("src",imageSrc);
+  copy.setAttribute("crossorigin","anonymous");
+ });
  const originals=[source,...source.querySelectorAll("*")];
  const copies=[clone,...clone.querySelectorAll("*")];
  originals.forEach((el,i)=>{
@@ -1354,7 +1368,15 @@ async function exportCatalogue(format){
  let outputUrl=null;
  try{
   const img=new Image();
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("当前浏览器无法渲染页面图层"));img.src=svgUrl;});
+  /* V1.24: request an origin-clean decode for the generated same-origin Blob SVG.
+     Artwork uploaded by users is stored as embedded data:image URLs. */
+  img.crossOrigin="anonymous";
+  img.decoding="sync";
+  await new Promise((resolve,reject)=>{
+   img.onload=resolve;
+   img.onerror=()=>reject(new Error("当前浏览器无法渲染页面图层"));
+   img.src=svgUrl;
+  });
   const canvas=document.createElement("canvas");canvas.width=pixelWidth;canvas.height=pixelHeight;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("当前浏览器无法创建图片画布");
   if(format==="jpg"){ctx.fillStyle=getComputedStyle(document.body).backgroundColor||"#414141";ctx.fillRect(0,0,pixelWidth,pixelHeight);}
