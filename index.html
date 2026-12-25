@@ -1400,19 +1400,18 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(){
- // V1.36 — render the DOM/CSS in vertical SVG tiles to avoid decoding one
- // full-height intermediate raster image on memory-constrained mobile browsers.
+ // V1.37 — independent Canvas 2D renderer.
+ // It never serializes HTML into SVG/foreignObject. Uploaded artwork is read
+ // from the app's own data-URL records and painted directly onto a clean canvas.
  const exportWidth=1440;
- const maxOutputWidth=1600;
- const maxPixels=3_200_000;
- const tileOutputHeight=768;
+ const maxPixels=5_500_000;
  const livePage=document.querySelector(".page");
  if(!livePage)throw new Error("无法找到年度收藏页面。");
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
 
  const root=document.createElement("div");
  const bodyStyle=getComputedStyle(document.body);
- root.className="capture-root "+document.body.className;
+ root.className="export-render-root "+document.body.className;
  const theme=document.body.getAttribute("data-theme");
  if(theme)root.setAttribute("data-theme",theme);
  root.style.cssText=[
@@ -1420,7 +1419,8 @@ async function buildAnnualGridCanvas(){
   "min-width:"+exportWidth+"px","max-width:none","margin:0","padding:0",
   "overflow:visible","background:"+bodyStyle.backgroundColor,
   "color:"+bodyStyle.color,"font-family:"+bodyStyle.fontFamily,
-  "font-size:"+bodyStyle.fontSize,"line-height:"+bodyStyle.lineHeight
+  "font-size:"+bodyStyle.fontSize,"line-height:"+bodyStyle.lineHeight,
+  "z-index:-1","pointer-events:none"
  ].join(";")+";";
  for(let i=0;i<bodyStyle.length;i++){
   const name=bodyStyle[i];
@@ -1432,208 +1432,169 @@ async function buildAnnualGridCanvas(){
  clone.style.setProperty("min-width",exportWidth+"px","important");
  clone.style.setProperty("margin","0","important");
  clone.style.setProperty("overflow","visible","important");
- root.appendChild(clone);
-
  const liveControls=livePage.querySelectorAll("input,textarea,select");
  const clonedControls=clone.querySelectorAll("input,textarea,select");
  liveControls.forEach((control,index)=>{
-  const target=clonedControls[index];
-  if(!target)return;
-  if(control.tagName==="TEXTAREA"){
-   target.value=control.value;target.textContent=control.value;
-  }else if(control.tagName==="SELECT"){
-   target.value=control.value;
-   Array.from(target.options).forEach(option=>option.toggleAttribute("selected",option.value===control.value));
-  }else if(control.type!=="file"){
-   target.value=control.value;target.setAttribute("value",control.value);
-  }
+  const target=clonedControls[index];if(!target)return;
+  if(control.tagName==="TEXTAREA"){target.value=control.value;target.textContent=control.value;}
+  else if(control.tagName==="SELECT"){target.value=control.value;Array.from(target.options).forEach(o=>o.toggleAttribute("selected",o.value===control.value));}
+  else if(control.type!=="file"){target.value=control.value;target.setAttribute("value",control.value);}
  });
-
  const captureStyle=document.createElement("style");
  captureStyle.textContent=`
-  .capture-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
-  .capture-root .page{width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important;margin:0!important}
-  .capture-root .grid-a,.capture-root .grid-b,.capture-root .award-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .capture-root .masthead-tools,.capture-root .art input[type=file],.capture-root .upload-hint{display:none!important}
-  .capture-root .award{break-inside:avoid}
-  .capture-root.pure-mode .rule,.capture-root.pure-mode .review-field{display:none!important}
-  .capture-root.pure-mode .entry-fields{gap:1px!important}
-  .capture-root.pure-mode .award-top{margin-bottom:5px!important}
-  .capture-root.pure-mode .entry-fields .album-field{font-size:12px!important;font-weight:750!important;border-bottom:0!important;padding-bottom:1px!important}
-  .capture-root.pure-mode .entry-fields .artist-field{font-size:10px!important;border-bottom:0!important;padding-top:1px!important}
-  .capture-root *{animation:none!important;transition:none!important;caret-color:transparent!important}
+  .export-render-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
+  .export-render-root .page{width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important;margin:0!important}
+  .export-render-root .grid-a,.export-render-root .grid-b,.export-render-root .award-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .export-render-root .masthead-tools,.export-render-root .art input[type=file],.export-render-root .upload-hint{display:none!important}
+  .export-render-root .award{break-inside:avoid}
+  .export-render-root.pure-mode .rule,.export-render-root.pure-mode .review-field{display:none!important}
+  .export-render-root.pure-mode .entry-fields{gap:1px!important}
+  .export-render-root.pure-mode .award-top{margin-bottom:5px!important}
+  .export-render-root *{animation:none!important;transition:none!important;caret-color:transparent!important}
  `;
- root.prepend(captureStyle);
- document.body.appendChild(root);
+ root.appendChild(captureStyle);root.appendChild(clone);document.body.appendChild(root);
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  // V1.36 — sanitize ALL image-bearing DOM/CSS resources, not only <img>.
-  // A single CSS background or inline SVG <image> can taint the export canvas.
-  const resourceCache=new Map();
-  async function resourceAsDataURL(rawURL,label){
-   if(!rawURL||rawURL==="none")return rawURL;
-   const absolute=new URL(rawURL,document.baseURI).href;
-   if(/^data:/i.test(absolute))return absolute;
-   if(resourceCache.has(absolute))return resourceCache.get(absolute);
-   const promise=(async()=>{
-    let response;
-    try{
-     response=await fetch(absolute,{mode:"cors",credentials:"omit",cache:"force-cache"});
-    }catch(error){
-     let host="未知来源";try{host=new URL(absolute).host;}catch(e){}
-     throw new Error(`${label}引用了无法跨域读取的图片资源（${host}）。请将该素材重新上传到本页面，或改用允许 CORS 的图片地址。`);
-    }
-    if(!response.ok)throw new Error(`${label}图片读取失败（HTTP ${response.status}）。`);
-    const blob=await response.blob();
-    if(!blob.type.startsWith("image/"))throw new Error(`${label}引用的资源不是有效图片。`);
-    return await new Promise((resolve,reject)=>{
-     const reader=new FileReader();
-     reader.onload=()=>resolve(reader.result);
-     reader.onerror=()=>reject(new Error(`${label}图片转换失败。`));
-     reader.readAsDataURL(blob);
-    });
-   })();
-   resourceCache.set(absolute,promise);
-   try{return await promise;}catch(error){resourceCache.delete(absolute);throw error;}
-  }
-  async function inlineCSSURLs(value,label){
-   if(!value||!/url\(/i.test(value))return value;
-   const matches=[...value.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)];
-   let result=value;
-   for(const match of matches){
-    const raw=match[2].trim();
-    if(!raw||/^data:/i.test(raw))continue;
-    const dataURL=await resourceAsDataURL(raw,label);
-    result=result.replace(match[0],`url("${dataURL}")`);
-   }
-   return result;
-  }
-  const allNodes=[clone,...clone.querySelectorAll("*")];
-  for(let index=0;index<allNodes.length;index++){
-   const node=allNodes[index];
-   const label=`第${index+1}个页面元素`;
-   if(node instanceof HTMLImageElement){
-    const source=node.getAttribute("src")||node.src;
-    if(source){
-     node.removeAttribute("srcset");node.removeAttribute("sizes");
-     node.setAttribute("src",await resourceAsDataURL(source,label));
-     if(node.decode){try{await node.decode();}catch(e){}}
-     if(!node.complete||!node.naturalWidth)throw new Error(`${label}中的图片尚未加载完成，请重新上传。`);
-    }
-   }
-   if(node instanceof SVGImageElement){
-    const source=node.getAttribute("href")||node.getAttributeNS("http://www.w3.org/1999/xlink","href");
-    if(source){
-     const dataURL=await resourceAsDataURL(source,label);
-     node.setAttribute("href",dataURL);
-     node.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",dataURL);
-    }
-   }
-   if(node instanceof HTMLVideoElement&&node.poster){
-    node.poster=await resourceAsDataURL(node.poster,label);
-   }
-   const style=getComputedStyle(node);
-   for(const property of ["backgroundImage","borderImageSource","maskImage","webkitMaskImage","listStyleImage"]){
-    const value=style[property];
-    if(value&&/url\(/i.test(value)){
-     const dataValue=await inlineCSSURLs(value,label);
-     const cssName=property.replace(/[A-Z]/g,m=>"-"+m.toLowerCase());
-     node.style.setProperty(cssName,dataValue,"important");
-    }
-   }
-   const inline=node.getAttribute("style");
-   if(inline&&/url\(/i.test(inline)){
-    node.setAttribute("style",await inlineCSSURLs(inline,label));
-   }
-  }
-  // Also sanitize image URLs used by pseudo-elements, which are not DOM nodes.
-  const pseudoRules=[];
-  for(let index=0;index<allNodes.length;index++){
-   const node=allNodes[index];
-   for(const pseudo of ["::before","::after"]){
-    const ps=getComputedStyle(node,pseudo);
-    for(const property of ["content","backgroundImage","borderImageSource"]){
-     const value=ps[property];
-     if(value&&/url\(/i.test(value)){
-      const dataValue=await inlineCSSURLs(value,`第${index+1}个元素的${pseudo}伪元素`);
-      const cssName=property.replace(/[A-Z]/g,m=>"-"+m.toLowerCase());
-      const selector=`[data-export-resource="${index}"]${pseudo}`;
-      node.setAttribute("data-export-resource",String(index));
-      pseudoRules.push(`${selector}{${cssName}:${dataValue}!important}`);
-     }
-    }
-   }
-  }
-  if(pseudoRules.length){
-   const pseudoStyle=document.createElement("style");
-   pseudoStyle.textContent=pseudoRules.join("\n");
-   root.appendChild(pseudoStyle);
-  }
-  const height=Math.ceil(clone.getBoundingClientRect().height);
-  if(!height||height>12000)throw new Error("导出画布高度异常，请检查页面内容。");
-
-  const styles=Array.from(document.querySelectorAll("head style")).map(style=>
-   style.textContent.replace(/body\.pure-mode/g,".capture-root.pure-mode")
-    .replace(/body\[data-theme/g,".capture-root[data-theme")
-  ).join("\n");
-  const svgNS="http://www.w3.org/2000/svg";
-  const htmlNS="http://www.w3.org/1999/xhtml";
-  const htmlRoot=document.createElementNS(htmlNS,"div");
-  htmlRoot.setAttribute("xmlns",htmlNS);
-  htmlRoot.setAttribute("class",root.className);
-  htmlRoot.setAttribute("data-theme",theme||"");
-  htmlRoot.setAttribute("style",root.getAttribute("style")||"");
-  const styleNode=document.createElementNS(htmlNS,"style");
-  styleNode.textContent=styles+"\n"+captureStyle.textContent;
-  htmlRoot.appendChild(styleNode);
-  htmlRoot.appendChild(clone.cloneNode(true));
-
-  // Keep one final canvas, but only decode a 768px-high SVG raster tile at a time.
-  const scale=Math.min(maxOutputWidth/exportWidth,Math.sqrt(maxPixels/(exportWidth*height)));
-  const outputWidth=Math.max(1,Math.floor(exportWidth*scale));
-  const outputHeight=Math.max(1,Math.ceil(height*scale));
+  const pageRect=clone.getBoundingClientRect();
+  const height=Math.ceil(pageRect.height);
+  if(!height||height>16000)throw new Error("导出画布高度异常，请检查页面内容。");
+  const scale=Math.min(1,Math.sqrt(maxPixels/(exportWidth*height)));
   const canvas=document.createElement("canvas");
-  canvas.width=outputWidth;canvas.height=outputHeight;
+  canvas.width=Math.max(1,Math.floor(exportWidth*scale));
+  canvas.height=Math.max(1,Math.ceil(height*scale));
   const ctx=canvas.getContext("2d",{alpha:false});
   if(!ctx)throw new Error("当前浏览器无法创建图片画布。");
+  ctx.scale(scale,scale);
   ctx.fillStyle=bodyStyle.backgroundColor||"#414141";
-  ctx.fillRect(0,0,outputWidth,outputHeight);
+  ctx.fillRect(0,0,exportWidth,height);
 
-  for(let yOut=0;yOut<outputHeight;yOut+=tileOutputHeight){
-   const tileH=Math.min(tileOutputHeight,outputHeight-yOut);
-   const yCss=yOut/scale;
-   const hCss=tileH/scale;
-   const svg=document.createElementNS(svgNS,"svg");
-   svg.setAttribute("xmlns",svgNS);
-   svg.setAttribute("width",String(outputWidth));
-   svg.setAttribute("height",String(tileH));
-   svg.setAttribute("viewBox",`0 ${yCss} ${exportWidth} ${hCss}`);
-   const foreign=document.createElementNS(svgNS,"foreignObject");
-   foreign.setAttribute("x","0");foreign.setAttribute("y","0");
-   foreign.setAttribute("width",String(exportWidth));
-   foreign.setAttribute("height",String(height));
-   foreign.appendChild(htmlRoot.cloneNode(true));
-   svg.appendChild(foreign);
-   const svgBlob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"});
-   const svgURL=URL.createObjectURL(svgBlob);
-   try{
-    const raster=new Image();
-    raster.decoding="async";
-    await new Promise((resolve,reject)=>{
-     raster.onload=resolve;
-     raster.onerror=()=>reject(new Error("分段渲染失败，请尝试使用系统浏览器。"));
-     raster.src=svgURL;
-    });
-    ctx.drawImage(raster,0,0,outputWidth,tileH,0,yOut,outputWidth,tileH);
-    // Fail at the first offending tile with a precise diagnosis, not later at toBlob().
-    try{ctx.getImageData(0,0,1,1);}catch(error){
-     throw new Error("导出画布仍包含跨域图片，浏览器安全策略禁止编码。请重新上传相关图片后重试。");
-    }
-    raster.src="";
-   }finally{URL.revokeObjectURL(svgURL);}
-   // Yield between tiles so mobile browsers can reclaim temporary raster memory.
-   await new Promise(resolve=>setTimeout(resolve,0));
+  const imageCache=new Map();
+  async function loadLocalImage(src){
+   if(!src)return null;
+   if(!/^data:image\//i.test(src))throw new Error("发现非本地图片素材。请先将该作品图片上传到本页面，再导出。");
+   if(imageCache.has(src))return imageCache.get(src);
+   const promise=new Promise((resolve,reject)=>{
+    const image=new Image();image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error("作品图片无法解码，请检查该作品图片。"));
+    image.src=src;
+   });
+   imageCache.set(src,promise);return promise;
   }
+  const pageX=pageRect.left,pageY=pageRect.top;
+  const relRect=el=>{const r=el.getBoundingClientRect();return{x:r.left-pageX,y:r.top-pageY,w:r.width,h:r.height};};
+  function roundedPath(x,y,w,h,r){
+   const rr=Math.max(0,Math.min(r,w/2,h/2));
+   ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w,y,x+w,y+h,rr);
+   ctx.arcTo(x+w,y+h,x,y+h,rr);ctx.arcTo(x,y+h,x,y,rr);ctx.arcTo(x,y,x+w,y,rr);ctx.closePath();
+  }
+  function paintBox(el,cs,rect){
+   if(rect.w<=0||rect.h<=0)return;
+   const bg=cs.backgroundColor;
+   if(bg&&bg!=="rgba(0, 0, 0, 0)"&&bg!=="transparent"){
+    ctx.fillStyle=bg;
+    const radius=parseFloat(cs.borderTopLeftRadius)||0;
+    if(radius){roundedPath(rect.x,rect.y,rect.w,rect.h,radius);ctx.fill();}
+    else ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
+   }
+   const widths=[parseFloat(cs.borderTopWidth)||0,parseFloat(cs.borderRightWidth)||0,parseFloat(cs.borderBottomWidth)||0,parseFloat(cs.borderLeftWidth)||0];
+   const colors=[cs.borderTopColor,cs.borderRightColor,cs.borderBottomColor,cs.borderLeftColor];
+   const styles=[cs.borderTopStyle,cs.borderRightStyle,cs.borderBottomStyle,cs.borderLeftStyle];
+   const radius=parseFloat(cs.borderTopLeftRadius)||0;
+   if(radius&&widths.some(Boolean)&&styles.some(v=>v!=="none")){
+    ctx.strokeStyle=colors[0]||"#888";ctx.lineWidth=Math.max(...widths);
+    roundedPath(rect.x+ctx.lineWidth/2,rect.y+ctx.lineWidth/2,rect.w-ctx.lineWidth,rect.h-ctx.lineWidth,Math.max(0,radius-ctx.lineWidth/2));ctx.stroke();
+   }else{
+    ctx.fillStyle=colors[0]||"#888";
+    if(widths[0]&&styles[0]!=="none")ctx.fillRect(rect.x,rect.y,rect.w,widths[0]);
+    if(widths[1]&&styles[1]!=="none") {ctx.fillStyle=colors[1];ctx.fillRect(rect.x+rect.w-widths[1],rect.y,widths[1],rect.h);}
+    if(widths[2]&&styles[2]!=="none") {ctx.fillStyle=colors[2];ctx.fillRect(rect.x,rect.y+rect.h-widths[2],rect.w,widths[2]);}
+    if(widths[3]&&styles[3]!=="none") {ctx.fillStyle=colors[3];ctx.fillRect(rect.x,rect.y,widths[3],rect.h);}
+   }
+  }
+  function setFont(cs){
+   const size=parseFloat(cs.fontSize)||12;
+   ctx.font=`${cs.fontStyle||"normal"} ${cs.fontVariant||"normal"} ${cs.fontWeight||400} ${size}px ${cs.fontFamily||"Arial"}`;
+   ctx.fillStyle=cs.color||"#111";
+   ctx.textBaseline="alphabetic";
+   return size;
+  }
+  function paintTextNode(node,cs){
+   const value=node.nodeValue||"";
+   if(!value.trim())return;
+   const size=setFont(cs);
+   const range=document.createRange();
+   let lineY=null;
+   for(let i=0;i<value.length;i++){
+    if(!value[i].trim())continue;
+    range.setStart(node,i);range.setEnd(node,i+1);
+    const r=range.getBoundingClientRect();
+    if(!r.width&&!r.height)continue;
+    const x=r.left-pageX,y=r.top-pageY;
+    ctx.fillText(value[i],x,y+Math.max(size*.82,r.height*.78));
+   }
+  }
+  function paintControl(el,cs,rect){
+   const isArea=el.tagName==="TEXTAREA";
+   const value=el.value||el.getAttribute("placeholder")||"";
+   if(!value)return;
+   const size=setFont(cs);
+   const padL=parseFloat(cs.paddingLeft)||1,padT=parseFloat(cs.paddingTop)||0;
+   const maxW=Math.max(20,rect.w-padL-(parseFloat(cs.paddingRight)||1));
+   const lineH=parseFloat(cs.lineHeight)||size*1.4;
+   const words=isArea?value.split(/\s+/):[value];
+   let lines=[],line="";
+   for(const word of words){
+    const candidate=line?line+(isArea?" ":"")+word:word;
+    if(ctx.measureText(candidate).width>maxW&&line){lines.push(line);line=word;}else line=candidate;
+   }
+   if(line)lines.push(line);
+   ctx.save();ctx.beginPath();ctx.rect(rect.x,rect.y,rect.w,rect.h);ctx.clip();
+   lines.forEach((text,i)=>ctx.fillText(text,rect.x+padL,rect.y+padT+size*.9+i*lineH));
+   ctx.restore();
+  }
+  async function paintElement(el){
+   const cs=getComputedStyle(el);
+   if(cs.display==="none"||cs.visibility==="hidden"||Number(cs.opacity)===0)return;
+   const rect=relRect(el);
+   if(!rect.w&&!rect.h)return;
+   ctx.save();
+   paintBox(el,cs,rect);
+   if(el instanceof HTMLImageElement){
+    const src=el.getAttribute("src")||"";
+    if(src){
+     const image=await loadLocalImage(src);
+     if(image){
+      const fit=cs.objectFit||"fill";
+      let sx=0,sy=0,sw=image.naturalWidth,sh=image.naturalHeight;
+      if(fit==="cover"){
+       const ratio=Math.max(rect.w/sw,rect.h/sh);
+       const cropW=rect.w/ratio,cropH=rect.h/ratio;
+       sx=(sw-cropW)/2;sy=(sh-cropH)/2;sw=cropW;sh=cropH;
+      }else if(fit==="contain"){
+       const ratio=Math.min(rect.w/sw,rect.h/sh);
+       const dw=sw*ratio,dh=sh*ratio;
+       ctx.drawImage(image,rect.x+(rect.w-dw)/2,rect.y+(rect.h-dh)/2,dw,dh);
+       ctx.restore();return;
+      }
+      ctx.save();ctx.beginPath();ctx.rect(rect.x,rect.y,rect.w,rect.h);ctx.clip();
+      ctx.drawImage(image,sx,sy,sw,sh,rect.x,rect.y,rect.w,rect.h);ctx.restore();
+     }
+    }
+   }else if(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement){
+    if(el.type!=="file")paintControl(el,cs,rect);
+   }else{
+    for(const node of el.childNodes){
+     if(node.nodeType===Node.TEXT_NODE)paintTextNode(node,getComputedStyle(el));
+    }
+    // Paint children after parent backgrounds/text; each text node is painted once.
+    for(const child of el.children)await paintElement(child);
+   }
+   ctx.restore();
+  }
+  // Paint page descendants in document order; image assets are guaranteed to be
+  // app-owned data URLs, so no cross-origin resource can taint this canvas.
+  await paintElement(clone);
+  try{ctx.getImageData(0,0,1,1);}catch(e){throw new Error("独立渲染画布校验失败，请检查浏览器环境。");}
   return canvas;
  }finally{root.remove();}
 }
