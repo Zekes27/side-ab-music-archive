@@ -1151,20 +1151,20 @@ body{padding-top:var(--topbar-height,84px)!important;}
 
 <script>
 const A=[
-["最佳新专辑","仅限当年发行","当年发行，并且在总结年份实际聆听的新专辑。"],
-["最佳专辑","不限发行年份","不限发行年份；从当年实际听过的专辑中选出综合表现最佳的一张。"],
-["年度代表专辑","不限发行年份","最能代表这一年个人音乐聆听面貌的一张专辑。"],
+["最佳新专辑","仅限2026年发行","并且在2026年实际聆听的新专辑。"],
+["最佳专辑","不限发行年份","从2026年实际听过的专辑中选出综合表现最佳的一张。"],
+["年度代表专辑","不限发行年份","最能代表2026年个人音乐聆听面貌的一张专辑。"],
 ["人生专辑","不限发行年份","对个人生命经历产生持续、深远影响的专辑；需长期检验，同一作品终身一次，也可以空缺。"],
-["最佳单曲","不限发行年份","不限发行年份；必须在总结年份实际聆听的最佳单曲。"],
-["最佳音乐人","不限发行年份","不限发行年份；必须在总结年份实际聆听其音乐。"],
-["最佳音乐发现","不限发行年份","不限发行年份；必须在总结年份首次发现并实际聆听。"],
-["最常听专辑","不限发行年份","当年实际聆听次数最多、最耐听、最常被自然播放的一张专辑。"],
-["最佳专辑封面","不限发行年份","不限发行年份；从当年实际聆听的专辑中选择封面设计最出色的一张。"]
+["最佳单曲","不限发行年份","必须是2026年实际聆听的最佳单曲。"],
+["最佳音乐人","不限发行年份","必须是2026年实际聆听过其音乐的音乐人。"],
+["最佳音乐发现","不限发行年份","必须是在2026年首次发现并实际聆听的音乐作品或音乐人。"],
+["最常听专辑","不限发行年份","2026年实际聆听次数最多、最耐听、最常被自然播放的一张专辑。"],
+["最佳专辑封面","不限发行年份","从2026年实际聆听的专辑中选择封面设计最出色的一张。"]
 ];
 const B=[
-["最差专辑","不限发行年份","不限发行年份；从当年实际聆听的专辑中选出综合评价最低的一张。"],
-["最失望专辑","不限发行年份","不限发行年份；当年实际聆听，期待与实际体验落差最大的一张专辑。"],
-["最失望音乐人","不限发行年份","不限发行年份；当年实际聆听其音乐，整体创作、艺术表达或发展方向最令人失望的音乐人。"]
+["最差专辑","不限发行年份","从2026年实际聆听的专辑中选出综合评价最低的一张。"],
+["最失望专辑","不限发行年份","2026年实际聆听时，期待与实际体验落差最大的一张专辑。"],
+["最失望音乐人","不限发行年份","2026年实际聆听其音乐后，认为其整体创作、艺术表达或发展方向最令人失望的音乐人。"]
 ];
 const key="sideab_awards_board_v1";
 const state={year:"2026",ownerName:"",theme:"darkgray",cards:{}};
@@ -1404,7 +1404,7 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(){
- // V1.38 — independent Canvas 2D renderer.
+ // V1.39 — independent Canvas 2D renderer.
  // It never serializes HTML into SVG/foreignObject. Uploaded artwork is read
  // from the app's own data-URL records and painted directly onto a clean canvas.
  const exportWidth=1440;
@@ -1607,6 +1607,37 @@ async function buildAnnualGridCanvas(){
   // Paint page descendants in document order; image assets are guaranteed to be
   // app-owned data URLs, so no cross-origin resource can taint this canvas.
   await paintElement(clone);
+  // CSS pseudo-elements are not DOM children and therefore need explicit
+  // canvas rendering. Recreate the catalogue's open-frame ::before/::after
+  // separator strokes from their computed styles.
+  function paintDividerPseudo(el,pseudo){
+   const ps=getComputedStyle(el,pseudo);
+   if(!ps||ps.display==="none"||ps.visibility==="hidden"||ps.content==="none"||ps.content==="normal")return;
+   const opacity=parseFloat(ps.opacity);
+   if(!Number.isFinite(opacity)||opacity<=0)return;
+   const host=relRect(el);
+   if(host.w<=0||host.h<=0)return;
+   const px=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:0;};
+   const top=ps.top==="auto"?null:px(ps.top);
+   const right=ps.right==="auto"?null:px(ps.right);
+   const bottom=ps.bottom==="auto"?null:px(ps.bottom);
+   const left=ps.left==="auto"?null:px(ps.left);
+   let x=host.x+(left!==null?left:(right!==null?host.w-right-px(ps.width):0));
+   let y=host.y+(top!==null?top:(bottom!==null?host.h-bottom-px(ps.height):0));
+   let w=px(ps.width),h=px(ps.height);
+   if(left!==null&&right!==null)w=Math.max(0,host.w-left-right);
+   if(top!==null&&bottom!==null)h=Math.max(0,host.h-top-bottom);
+   if(w<=0||h<=0)return;
+   ctx.save();
+   ctx.globalAlpha=opacity;
+   ctx.fillStyle=ps.backgroundColor&&ps.backgroundColor!=="rgba(0, 0, 0, 0)"?ps.backgroundColor:"rgba(255,255,255,.3)";
+   ctx.fillRect(x,y,w,h);
+   ctx.restore();
+  }
+  clone.querySelectorAll(".award-grid > .award").forEach(card=>{
+   paintDividerPseudo(card,"::before");
+   paintDividerPseudo(card,"::after");
+  });
   try{ctx.getImageData(0,0,1,1);}catch(e){throw new Error("独立渲染画布校验失败，请检查浏览器环境。");}
   return canvas;
  }finally{root.remove();}
