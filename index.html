@@ -1540,13 +1540,55 @@ async function buildAnnualGridCanvas(){
 async function canvasToBlob(canvas,mime,quality){
  return await new Promise((resolve,reject)=>{
   if(!canvas.toBlob){reject(new Error("当前浏览器不支持稳定的图片编码，请升级浏览器。"));return;}
+  let settled=false;
+  const timer=setTimeout(()=>{
+   if(!settled){settled=true;reject(new Error("图片编码超时，浏览器未能完成本次编码。"));}
+  },30000);
   try{
    canvas.toBlob(blob=>{
+    if(settled)return;
+    settled=true;clearTimeout(timer);
     if(blob&&blob.size>0)resolve(blob);
-    else reject(new Error("图片编码失败。请减少图片数量或更换浏览器后重试。"));
+    else reject(new Error("浏览器未返回有效图片数据。"));
    },mime,quality);
-  }catch(error){reject(new Error("图片编码失败，当前设备可用内存不足。请稍后重试。"));}
+  }catch(error){
+   if(!settled){settled=true;clearTimeout(timer);reject(error||new Error("图片编码失败。"));}
+  }
  });
+}
+// V1.34 — progressive memory recovery: retry encoding at smaller dimensions.
+// The original canvas is explicitly released after each successful downscale.
+async function canvasToBlobWithFallback(sourceCanvas,mime,quality){
+ let canvas=sourceCanvas;
+ const originalWidth=sourceCanvas.width,originalHeight=sourceCanvas.height;
+ const attempts=[1,.72,.52,.38];
+ let lastError=null;
+ for(let index=0;index<attempts.length;index++){
+  if(index>0){
+   const ratio=attempts[index];
+   const next=document.createElement("canvas");
+   next.width=Math.max(1,Math.floor(originalWidth*ratio));
+   next.height=Math.max(1,Math.floor(originalHeight*ratio));
+   const nextCtx=next.getContext("2d",{alpha:false});
+   if(!nextCtx)throw new Error("无法创建降级图片画布，请关闭其他应用后重试。");
+   nextCtx.imageSmoothingEnabled=true;
+   nextCtx.imageSmoothingQuality="high";
+   try{nextCtx.drawImage(canvas,0,0,next.width,next.height);}
+   catch(error){throw new Error("设备内存不足，无法进一步缩小图片。请关闭其他应用后重试。");}
+   canvas.width=1;canvas.height=1;
+   canvas=next;
+   await new Promise(resolve=>setTimeout(resolve,80));
+  }
+  try{
+   const blob=await canvasToBlob(canvas,mime,quality);
+   if(sourceCanvas!==canvas){sourceCanvas.width=1;sourceCanvas.height=1;}
+   canvas.width=1;canvas.height=1;
+   return {blob,scale:attempts[index]};
+  }catch(error){lastError=error;}
+ }
+ canvas.width=1;canvas.height=1;
+ if(sourceCanvas!==canvas){sourceCanvas.width=1;sourceCanvas.height=1;}
+ throw new Error("设备仍无法完成图片编码。已尝试原尺寸及三档降级分辨率；请关闭其他应用或减少作品图片后重试。"+(lastError&&lastError.message?"（"+lastError.message+"）":""));
 }
 async function exportCatalogue(format){
  const exportButtons=document.querySelectorAll("#exportPng,#exportJpg");
@@ -1555,9 +1597,14 @@ async function exportCatalogue(format){
   const canvas=await buildAnnualGridCanvas();
   const mime=format==="jpg"?"image/jpeg":"image/png";
   const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards.${format}`;
-  const blob=await canvasToBlob(canvas,mime,format==="jpg"?.92:undefined);
-  const imageURL=URL.createObjectURL(blob);
+  const result=await canvasToBlobWithFallback(canvas,mime,format==="jpg"?.92:undefined);
+  const imageURL=URL.createObjectURL(result.blob);
   showImageExportPreview(imageURL,filename);
+  if(result.scale<1){
+   const percent=Math.round(result.scale*100);
+   const fallback=document.getElementById("imageExportFallback");
+   if(fallback)fallback.textContent=`设备内存有限，已自动降低至原尺寸的${percent}%完成导出。请长按图片保存。`;
+  }
  }catch(error){
   console.error("SIDE A / B export error:",error);
   alert("图片导出失败："+(error&&error.message?error.message:"请刷新页面后重试。"));
