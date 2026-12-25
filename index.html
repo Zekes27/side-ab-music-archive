@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.26</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.27</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1143,9 +1143,9 @@ body{padding-top:var(--topbar-height,84px)!important;}
   <strong id="imageExportTitle" style="font-size:15px">图片已生成</strong>
   <button id="imageExportClose" type="button" style="border:1px solid #777;background:transparent;color:#fff;border-radius:20px;padding:8px 14px;font-size:14px">关闭 ×</button>
  </div>
- <p style="font-size:14px;line-height:1.7;color:#ddd;margin:0 auto 14px;max-width:700px">请长按下方图片，在系统菜单中选择「保存到照片」或「保存图片」。</p>
- <img id="imageExportPreviewImg" alt="年度音乐收藏导出图片" style="display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid #555;touch-action:pan-y">
- <a id="imageExportDownload" href="#" download="SIDE_AB_Annual_Awards.png" style="display:inline-block;margin:18px auto 28px;padding:12px 22px;border-radius:24px;background:#f2f2ed;color:#111;text-decoration:none;font-size:14px">下载图片文件</a>
+ <p style="font-size:14px;line-height:1.7;color:#ddd;margin:0 auto 14px;max-width:700px">请长按下方完整图片，在系统菜单中选择「保存到照片」或「保存图片」。如果系统没有弹出菜单，请尝试在图片上再次长按。</p>
+ <img id="imageExportPreviewImg" alt="年度音乐收藏导出图片" draggable="false" style="display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid #555;touch-action:pan-y;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto">
+ <p id="imageExportFallback" style="font-size:12px;line-height:1.6;color:#aaa;margin:12px auto 28px">图片已在本页生成；如无法长按保存，请使用系统浏览器打开此页面。</p>
 </div>
 
 <script>
@@ -1322,45 +1322,21 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");themeMenu.hidden=true;themeTrigger.setAttribute("aria-expanded","false");}});
 
 document.getElementById("clear").onclick=async()=>{if(!confirm("确定清空当前设备中保存的全部图片、作品信息与评语？此操作不会影响其他访问者。"))return;try{await idbDelete("current");}catch(e){}try{localStorage.removeItem(key);}catch(e){}manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");location.reload();};
-let html2canvasLoadPromise=null;
-function loadHtml2Canvas(){
- if(typeof window.html2canvas==="function")return Promise.resolve(window.html2canvas);
- if(html2canvasLoadPromise)return html2canvasLoadPromise;
- const sources=[
-  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
-  "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js",
-  "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
- ];
- html2canvasLoadPromise=(async()=>{
-  for(const src of sources){
-   try{
-    await new Promise((resolve,reject)=>{
-     const script=document.createElement("script");
-     script.src=src;
-     script.async=true;
-     script.onload=()=>resolve();
-     script.onerror=()=>{script.remove();reject(new Error("组件加载失败"));};
-     document.head.appendChild(script);
-    });
-    if(typeof window.html2canvas==="function")return window.html2canvas;
-   }catch(error){}
-  }
-  throw new Error("图片渲染组件无法从当前浏览器网络加载。请在可访问公共 CDN 的系统浏览器中打开后重试。");
- })();
- return html2canvasLoadPromise;
-}
-function showImageExportPreview(blob,filename){
+
+function showImageExportPreview(dataURL,filename){
  const preview=document.getElementById("imageExportPreview");
  const image=document.getElementById("imageExportPreviewImg");
- const download=document.getElementById("imageExportDownload");
  const title=document.getElementById("imageExportTitle");
- if(window.__sideabExportPreviewUrl)URL.revokeObjectURL(window.__sideabExportPreviewUrl);
- const url=URL.createObjectURL(blob);
- window.__sideabExportPreviewUrl=url;
- image.src=url;
- download.href=url;
- download.download=filename;
+ const fallback=document.getElementById("imageExportFallback");
+ image.removeAttribute("src");
+ image.src=dataURL;
+ image.alt=filename;
+ image.style.webkitTouchCallout="default";
+ image.style.webkitUserSelect="auto";
+ image.style.userSelect="auto";
+ image.style.pointerEvents="auto";
  title.textContent=filename;
+ if(fallback)fallback.textContent="请长按图片本身保存到手机相册。图片已直接嵌入页面，不依赖外部下载地址。";
  preview.hidden=false;
  document.body.style.overflow="hidden";
 }
@@ -1370,93 +1346,144 @@ function closeImageExportPreview(){
  document.body.style.overflow="";
  const image=document.getElementById("imageExportPreviewImg");
  image.removeAttribute("src");
- if(window.__sideabExportPreviewUrl){
-  URL.revokeObjectURL(window.__sideabExportPreviewUrl);
-  window.__sideabExportPreviewUrl=null;
- }
 }
 document.getElementById("imageExportClose").onclick=closeImageExportPreview;
 document.getElementById("imageExportPreview").addEventListener("click",event=>{
  if(event.target.id==="imageExportPreview")closeImageExportPreview();
 });
+function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines=3){
+ const content=String(text||"");
+ if(!content)return y;
+ let line="",lines=0;
+ for(const char of content){
+  const test=line+char;
+  if(ctx.measureText(test).width>maxWidth&&line){
+   ctx.fillText(line,x,y);
+   y+=lineHeight;lines++;line=char;
+   if(lines>=maxLines){ctx.fillText(line+"…",x,y);return y+lineHeight;}
+  }else line=test;
+ }
+ if(line){ctx.fillText(line,x,y);y+=lineHeight;}
+ return y;
+}
+function drawContainedImage(ctx,img,x,y,w,h,bg){
+ ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
+ if(!img||!img.complete||!img.naturalWidth)return;
+ const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+ const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
+ ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+}
+async function waitForImage(img){
+ if(!img)return;
+ if(img.decode){try{await img.decode();}catch(e){}}
+ if(!img.complete){
+  await new Promise(resolve=>{
+   img.addEventListener("load",resolve,{once:true});
+   img.addEventListener("error",resolve,{once:true});
+   setTimeout(resolve,8000);
+  });
+ }
+}
+async function buildAnnualGridCanvas(){
+ const width=2400,margin=76,gap=28,columns=3;
+ const colW=(width-margin*2-gap*2)/3;
+ const imageSize=colW-100;
+ const cardH=1140,headerH=430,rowGap=26;
+ const height=headerH+cardH*4+rowGap*3+margin;
+ const canvas=document.createElement("canvas");
+ canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext("2d",{alpha:false});
+ if(!ctx)throw new Error("当前浏览器无法创建图片画布。");
+ const bodyStyle=getComputedStyle(document.body);
+ const bg=bodyStyle.backgroundColor||"#414141";
+ const ink=bodyStyle.color||"#f4f4f4";
+ const muted=(getComputedStyle(document.documentElement).getPropertyValue("--muted")||"#bcbcbc").trim();
+ const line=(getComputedStyle(document.documentElement).getPropertyValue("--line")||"#777").trim();
+ ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+ const year=document.getElementById("year")?.value||"2026";
+ const owner=document.getElementById("ownerName")?.value||"";
+ let title=(owner?owner+" ":"")+"的 "+year+" 年度音乐";
+ ctx.fillStyle=ink;ctx.textBaseline="alphabetic";
+ ctx.font="700 68px Arial, 'Noto Sans SC', sans-serif";
+ ctx.fillText(title,margin,130);
+ ctx.font="32px Arial, 'Noto Sans SC', sans-serif";
+ ctx.fillStyle=muted;
+ ctx.fillText("A 面收藏热爱，B 面记录遗憾。",margin,194);
+ ctx.strokeStyle=line;ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(margin,238);ctx.lineTo(width-margin,238);ctx.stroke();
+
+ const cards=[
+  ...[...document.querySelectorAll("#gridA .award")].map((el,i)=>({el,side:"A",i,item:A[i]})),
+  ...[...document.querySelectorAll("#gridB .award")].map((el,i)=>({el,side:"B",i,item:B[i]}))
+ ];
+ if(cards.length!==12)throw new Error("专辑卡片数量异常，无法生成完整的 9+3 画幅。");
+ const imgEls=cards.map(c=>c.el.querySelector(".art img"));
+ await Promise.all(imgEls.map(waitForImage));
+
+ function sectionLabel(label,count,y){
+  ctx.fillStyle=ink;ctx.font="700 34px Arial, 'Noto Sans SC', sans-serif";
+  ctx.fillText(label,margin,y);
+  ctx.fillStyle=muted;ctx.font="18px monospace";
+  ctx.textAlign="right";ctx.fillText(count, width-margin,y);ctx.textAlign="left";
+  ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(margin,y+24);ctx.lineTo(width-margin,y+24);ctx.stroke();
+ }
+ sectionLabel("SIDE A / GOOD","09 SELECTED WORKS",298);
+ const startY=344;
+ function drawCard(card,index,top){
+  const x=margin+(index%3)*(colW+gap);
+  const y=top+Math.floor(index/3)*(cardH+rowGap);
+  const el=card.el,fields=el.querySelector(".entry-fields");
+  const album=el.querySelector(".album-field")?.value||"";
+  const artist=el.querySelector(".artist-field")?.value||"";
+  const review=el.querySelector(".review-field")?.value||"";
+  const awardName=el.querySelector(".award-name")?.textContent||card.item?.[0]||"";
+  const rule=el.querySelector(".rule")?.textContent||"";
+  const img=el.querySelector(".art img");
+  const artX=x+(colW-imageSize)/2,artY=y+18,artW=imageSize,artH=imageSize;
+  const artBg=getComputedStyle(el.querySelector(".art")).backgroundColor||bg;
+  drawContainedImage(ctx,img,artX,artY,artW,artH,artBg);
+  let ty=artY+artH+52;
+  ctx.fillStyle=ink;ctx.font="700 30px Arial, 'Noto Sans SC', sans-serif";
+  ctx.fillText(awardName,artX,ty);
+  ctx.textAlign="right";ctx.fillStyle=muted;ctx.font="20px monospace";
+  ctx.fillText(card.side+String(card.i+1).padStart(2,"0"),x+colW-18,ty);
+  ctx.textAlign="left";ty+=48;
+  ctx.fillStyle=muted;ctx.font="22px Arial, 'Noto Sans SC', sans-serif";
+  ty=wrapCanvasText(ctx,rule,x+18,ty,colW-36,34,3)+14;
+  ctx.fillStyle=ink;ctx.font="600 27px Arial, 'Noto Sans SC', sans-serif";
+  if(album){ty=wrapCanvasText(ctx,album,x+18,ty,colW-36,38,2)+6;}
+  else {ctx.fillStyle=muted;ctx.fillText("专辑 / 单曲名称",x+18,ty);ty+=38;}
+  ctx.fillStyle=muted;ctx.font="24px Arial, 'Noto Sans SC', sans-serif";
+  if(artist){ty=wrapCanvasText(ctx,artist,x+18,ty,colW-36,34,2)+7;}
+  else {ctx.fillText("音乐人 / 乐队",x+18,ty);ty+=38;}
+  if(review){
+   ctx.fillStyle=ink;ctx.font="22px Arial, 'Noto Sans SC', sans-serif";
+   wrapCanvasText(ctx,review,x+18,ty,colW-36,32,3);
+  }else{
+   ctx.fillStyle=muted;ctx.font="21px Arial, 'Noto Sans SC', sans-serif";
+   ctx.fillText("年度评语 / 选择理由",x+18,ty);
+  }
+ }
+ // 3×3 SIDE A
+ for(let i=0;i<9;i++)drawCard(cards[i],i,startY);
+ const sideBLabelY=startY+3*(cardH+rowGap)+18;
+ sectionLabel("SIDE B / BAD","03 SELECTED WORKS",sideBLabelY);
+ const sideBStart=sideBLabelY+48;
+ for(let i=0;i<3;i++)drawCard(cards[9+i],i,sideBStart);
+ return canvas;
+}
 async function exportCatalogue(format){
- const source=document.querySelector(".page");
  const exportButtons=document.querySelectorAll("#exportPng,#exportJpg");
  exportButtons.forEach(button=>button.disabled=true);
  try{
-  const render=await loadHtml2Canvas();
-  const images=[...source.querySelectorAll(".art img")];
-  await Promise.all(images.map(async image=>{
-   if(!image.src)return;
-   if(image.decode){try{await image.decode();}catch(e){}}
-   else if(!image.complete){
-    await new Promise(resolve=>{
-     image.addEventListener("load",resolve,{once:true});
-     image.addEventListener("error",resolve,{once:true});
-    });
-   }
-  }));
-  const rect=source.getBoundingClientRect();
-  const width=Math.ceil(Math.max(source.scrollWidth,rect.width));
-  const height=Math.ceil(source.scrollHeight);
-  const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.matchMedia("(max-width:760px)").matches;
-  const maxPixels=isMobile?8500000:28000000;
-  const maxSide=isMobile?6500:12000;
-  const scale=Math.max(.5,Math.min(2,Math.sqrt(maxPixels/(width*height)),maxSide/width,maxSide/height));
-  const canvas=await render(source,{
-   scale,
-   useCORS:true,
-   allowTaint:false,
-   backgroundColor:getComputedStyle(document.body).backgroundColor||"#414141",
-   logging:false,
-   imageTimeout:12000,
-   width,
-   height,
-   windowWidth:Math.max(document.documentElement.clientWidth,width),
-   scrollX:0,
-   scrollY:0,
-   onclone:clonedDocument=>{
-    clonedDocument.querySelectorAll(".masthead-actions,.masthead-nav,.upload-hint,input[type=file],#manageBackdrop,#imageExportPreview").forEach(el=>el.remove());
-    clonedDocument.querySelectorAll(".note").forEach(el=>el.style.display="none");
-    const topbar=clonedDocument.querySelector("#topbar");
-    if(topbar){
-     topbar.style.position="relative";topbar.style.top="auto";topbar.style.left="auto";topbar.style.right="auto";topbar.style.width="100%";
-    }
-    const clonedSource=clonedDocument.querySelector(".page");
-    if(clonedSource){
-     clonedSource.style.width=width+"px";clonedSource.style.maxWidth="none";clonedSource.style.margin="0";clonedSource.style.transform="none";
-    }
-    const originals=source.querySelectorAll(".art img");
-    const copies=clonedDocument.querySelectorAll(".art img");
-    originals.forEach((image,index)=>{
-     const copy=copies[index];
-     if(copy){
-      const embedded=image.currentSrc||image.src||"";
-      if(embedded.startsWith("data:image/"))copy.src=embedded;
-     }
-    });
-   }
-  });
+  const canvas=await buildAnnualGridCanvas();
   const mime=format==="jpg"?"image/jpeg":"image/png";
   const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards.${format}`;
-  const blob=await new Promise((resolve,reject)=>{
-   try{
-    if(canvas.toBlob)canvas.toBlob(result=>result?resolve(result):reject(new Error("图片编码失败，请减少图片尺寸后重试。")),mime,.94);
-    else resolve(dataURLtoBlob(canvas.toDataURL(mime,.94)));
-   }catch(error){reject(error);}
-  });
-  // Use the system share sheet where available; otherwise show an actual image in-page
-  // so users in embedded browsers can long-press and save it to their photo library.
-  const file=new File([blob],filename,{type:mime});
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-   try{
-    await navigator.share({files:[file],title:filename});
-    return;
-   }catch(error){
-    if(error&&error.name==="AbortError")return;
-   }
-  }
-  showImageExportPreview(blob,filename);
+  let dataURL;
+  try{dataURL=canvas.toDataURL(mime,format==="jpg"?.94:undefined);}
+  catch(error){throw new Error("图片编码失败。请减少超大尺寸图片后重试。");}
+  if(!dataURL||dataURL==="data:,")throw new Error("图片生成失败，画布尺寸可能超出设备限制。");
+  showImageExportPreview(dataURL,filename);
  }catch(error){
   console.error("SIDE A / B export error:",error);
   alert("图片导出失败："+(error&&error.message?error.message:"请刷新页面后重试。"));
@@ -1464,9 +1491,9 @@ async function exportCatalogue(format){
   exportButtons.forEach(button=>button.disabled=false);
  }
 }
-function dataURLtoBlob(dataURL){const parts=dataURL.split(",");const mime=parts[0].match(/:(.*?);/)[1];const binary=atob(parts[1]);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new Blob([bytes],{type:mime});}
 document.getElementById("exportPng").onclick=()=>{manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue("png");};
 document.getElementById("exportJpg").onclick=()=>{manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue("jpg");};
+
 // V1.22 PUBLIC EDITION — browser-only IndexedDB persistence.
 const DB_NAME="sideab_public_edition";
 const DB_VERSION=1;
