@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.27</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.31</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1366,12 +1366,23 @@ function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines=3){
  if(line){ctx.fillText(line,x,y);y+=lineHeight;}
  return y;
 }
-function drawContainedImage(ctx,img,x,y,w,h,bg){
- ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
- if(!img||!img.complete||!img.naturalWidth)return;
- const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
- const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
- ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+function drawCoverImage(ctx,img,x,y,w,h,bg){
+ ctx.save();
+ ctx.fillStyle=bg;
+ ctx.fillRect(x,y,w,h);
+ if(!img||!img.complete||!img.naturalWidth){ctx.restore();return;}
+ // Match the catalogue's square artwork frame: fill edge-to-edge with
+ // proportional cover scaling, then crop the overflow from the centre.
+ // Never stretch the source image or leave letterbox bars.
+ const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+ const sw=w/scale,sh=h/scale;
+ const sx=(img.naturalWidth-sw)/2;
+ const sy=(img.naturalHeight-sh)/2;
+ ctx.beginPath();
+ ctx.rect(x,y,w,h);
+ ctx.clip();
+ ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+ ctx.restore();
 }
 async function waitForImage(img){
  if(!img)return;
@@ -1385,92 +1396,138 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(){
- const width=2400,margin=76,gap=28,columns=3;
- const colW=(width-margin*2-gap*2)/3;
- const imageSize=colW-100;
- const cardH=1140,headerH=430,rowGap=26;
- const height=headerH+cardH*4+rowGap*3+margin;
- const canvas=document.createElement("canvas");
- canvas.width=width;canvas.height=height;
- const ctx=canvas.getContext("2d",{alpha:false});
- if(!ctx)throw new Error("当前浏览器无法创建图片画布。");
+ // V1.31 — export the real page DOM instead of manually redrawing typography and borders.
+ // A fixed desktop-width clone preserves the site's own CSS while keeping the 3×3 + 3 layout.
+ const exportWidth=1440;
+ const outputWidth=2400;
+ const scale=outputWidth/exportWidth;
+ const livePage=document.querySelector(".page");
+ if(!livePage)throw new Error("无法找到年度收藏页面。");
+ if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+
+ const root=document.createElement("div");
  const bodyStyle=getComputedStyle(document.body);
- const bg=bodyStyle.backgroundColor||"#414141";
- const ink=bodyStyle.color||"#f4f4f4";
- const muted=(getComputedStyle(document.documentElement).getPropertyValue("--muted")||"#bcbcbc").trim();
- const line=(getComputedStyle(document.documentElement).getPropertyValue("--line")||"#777").trim();
- ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
- const year=document.getElementById("year")?.value||"2026";
- const owner=document.getElementById("ownerName")?.value||"";
- let title=(owner?owner+" ":"")+"的 "+year+" 年度音乐";
- ctx.fillStyle=ink;ctx.textBaseline="alphabetic";
- ctx.font="700 68px Arial, 'Noto Sans SC', sans-serif";
- ctx.fillText(title,margin,130);
- ctx.font="32px Arial, 'Noto Sans SC', sans-serif";
- ctx.fillStyle=muted;
- ctx.fillText("A 面收藏热爱，B 面记录遗憾。",margin,194);
- ctx.strokeStyle=line;ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(margin,238);ctx.lineTo(width-margin,238);ctx.stroke();
-
- const cards=[
-  ...[...document.querySelectorAll("#gridA .award")].map((el,i)=>({el,side:"A",i,item:A[i]})),
-  ...[...document.querySelectorAll("#gridB .award")].map((el,i)=>({el,side:"B",i,item:B[i]}))
- ];
- if(cards.length!==12)throw new Error("专辑卡片数量异常，无法生成完整的 9+3 画幅。");
- const imgEls=cards.map(c=>c.el.querySelector(".art img"));
- await Promise.all(imgEls.map(waitForImage));
-
- function sectionLabel(label,count,y){
-  ctx.fillStyle=ink;ctx.font="700 34px Arial, 'Noto Sans SC', sans-serif";
-  ctx.fillText(label,margin,y);
-  ctx.fillStyle=muted;ctx.font="18px monospace";
-  ctx.textAlign="right";ctx.fillText(count, width-margin,y);ctx.textAlign="left";
-  ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(margin,y+24);ctx.lineTo(width-margin,y+24);ctx.stroke();
+ root.className="capture-root "+document.body.className;
+ const theme=document.body.getAttribute("data-theme");
+ if(theme)root.setAttribute("data-theme",theme);
+ root.style.cssText=[
+  "position:fixed","left:-100000px","top:0","width:"+exportWidth+"px",
+  "min-width:"+exportWidth+"px","max-width:none","margin:0","padding:0",
+  "overflow:visible","background:"+bodyStyle.backgroundColor,
+  "color:"+bodyStyle.color,"font-family:"+bodyStyle.fontFamily,
+  "font-size:"+bodyStyle.fontSize,"line-height:"+bodyStyle.lineHeight
+ ].join(";")+";";
+ // Carry active theme variables from the live body into the isolated capture root.
+ for(let i=0;i<bodyStyle.length;i++){
+  const name=bodyStyle[i];
+  if(name&&name.startsWith("--"))root.style.setProperty(name,bodyStyle.getPropertyValue(name));
  }
- sectionLabel("SIDE A / GOOD","09 SELECTED WORKS",298);
- const startY=344;
- function drawCard(card,index,top){
-  const x=margin+(index%3)*(colW+gap);
-  const y=top+Math.floor(index/3)*(cardH+rowGap);
-  const el=card.el,fields=el.querySelector(".entry-fields");
-  const album=el.querySelector(".album-field")?.value||"";
-  const artist=el.querySelector(".artist-field")?.value||"";
-  const review=el.querySelector(".review-field")?.value||"";
-  const awardName=el.querySelector(".award-name")?.textContent||card.item?.[0]||"";
-  const rule=el.querySelector(".rule")?.textContent||"";
-  const img=el.querySelector(".art img");
-  const artX=x+(colW-imageSize)/2,artY=y+18,artW=imageSize,artH=imageSize;
-  const artBg=getComputedStyle(el.querySelector(".art")).backgroundColor||bg;
-  drawContainedImage(ctx,img,artX,artY,artW,artH,artBg);
-  let ty=artY+artH+52;
-  ctx.fillStyle=ink;ctx.font="700 30px Arial, 'Noto Sans SC', sans-serif";
-  ctx.fillText(awardName,artX,ty);
-  ctx.textAlign="right";ctx.fillStyle=muted;ctx.font="20px monospace";
-  ctx.fillText(card.side+String(card.i+1).padStart(2,"0"),x+colW-18,ty);
-  ctx.textAlign="left";ty+=48;
-  ctx.fillStyle=muted;ctx.font="22px Arial, 'Noto Sans SC', sans-serif";
-  ty=wrapCanvasText(ctx,rule,x+18,ty,colW-36,34,3)+14;
-  ctx.fillStyle=ink;ctx.font="600 27px Arial, 'Noto Sans SC', sans-serif";
-  if(album){ty=wrapCanvasText(ctx,album,x+18,ty,colW-36,38,2)+6;}
-  else {ctx.fillStyle=muted;ctx.fillText("专辑 / 单曲名称",x+18,ty);ty+=38;}
-  ctx.fillStyle=muted;ctx.font="24px Arial, 'Noto Sans SC', sans-serif";
-  if(artist){ty=wrapCanvasText(ctx,artist,x+18,ty,colW-36,34,2)+7;}
-  else {ctx.fillText("音乐人 / 乐队",x+18,ty);ty+=38;}
-  if(review){
-   ctx.fillStyle=ink;ctx.font="22px Arial, 'Noto Sans SC', sans-serif";
-   wrapCanvasText(ctx,review,x+18,ty,colW-36,32,3);
-  }else{
-   ctx.fillStyle=muted;ctx.font="21px Arial, 'Noto Sans SC', sans-serif";
-   ctx.fillText("年度评语 / 选择理由",x+18,ty);
+ const clone=livePage.cloneNode(true);
+ clone.style.setProperty("width",exportWidth+"px","important");
+ clone.style.setProperty("max-width","none","important");
+ clone.style.setProperty("min-width",exportWidth+"px","important");
+ clone.style.setProperty("margin","0","important");
+ clone.style.setProperty("overflow","visible","important");
+ root.appendChild(clone);
+
+ // Preserve live form values in the DOM snapshot.
+ const liveControls=livePage.querySelectorAll("input,textarea,select");
+ const clonedControls=clone.querySelectorAll("input,textarea,select");
+ liveControls.forEach((control,index)=>{
+  const target=clonedControls[index];
+  if(!target)return;
+  if(control.tagName==="TEXTAREA"){
+   target.value=control.value;
+   target.textContent=control.value;
+  }else if(control.tagName==="SELECT"){
+   target.value=control.value;
+   Array.from(target.options).forEach(option=>option.toggleAttribute("selected",option.value===control.value));
+  }else if(control.type!=="file"){
+   target.value=control.value;
+   target.setAttribute("value",control.value);
   }
+ });
+
+ // Do not render editing affordances, but retain the masthead identity and all visual content.
+ const captureStyle=document.createElement("style");
+ captureStyle.textContent=`
+  .capture-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
+  .capture-root .page{width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important;margin:0!important}
+  .capture-root .grid-a,.capture-root .grid-b,.capture-root .award-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .capture-root .masthead-tools,.capture-root .art input[type=file],.capture-root .upload-hint{display:none!important}
+  .capture-root .award{break-inside:avoid}
+  .capture-root.pure-mode .rule,.capture-root.pure-mode .review-field{display:none!important}
+  .capture-root.pure-mode .entry-fields{gap:1px!important}
+  .capture-root.pure-mode .award-top{margin-bottom:5px!important}
+  .capture-root.pure-mode .entry-fields .album-field{font-size:12px!important;font-weight:750!important;border-bottom:0!important;padding-bottom:1px!important}
+  .capture-root.pure-mode .entry-fields .artist-field{font-size:10px!important;border-bottom:0!important;padding-top:1px!important}
+  .capture-root *{animation:none!important;transition:none!important;caret-color:transparent!important}
+ `;
+ root.prepend(captureStyle);
+ document.body.appendChild(root);
+ try{
+  // Wait for layout, fonts and all embedded user-uploaded data-URL images.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const clonedImages=Array.from(clone.querySelectorAll("img"));
+  await Promise.all(clonedImages.map(async img=>{
+   if(!img.getAttribute("src"))return;
+   if(img.decode){try{await img.decode();}catch(e){}}
+   if(!img.complete||!img.naturalWidth)throw new Error("有图片尚未加载完成，请刷新页面后重试。");
+  }));
+  const height=Math.ceil(clone.getBoundingClientRect().height);
+  if(!height||height>12000)throw new Error("导出画布高度异常，请检查页面内容。");
+
+  // Serialize the same inline styles and cloned DOM into an SVG foreignObject.
+  // All uploaded artwork is stored as data URLs, avoiding cross-origin canvas tainting.
+  const styles=Array.from(document.querySelectorAll("head style")).map(style=>{
+   return style.textContent
+    .replace(/body\.pure-mode/g,".capture-root.pure-mode")
+    .replace(/body\[data-theme/g,".capture-root[data-theme");
+  }).join("\n");
+  const svgNS="http://www.w3.org/2000/svg";
+  const htmlNS="http://www.w3.org/1999/xhtml";
+  const svg=document.createElementNS(svgNS,"svg");
+  svg.setAttribute("xmlns",svgNS);
+  svg.setAttribute("width",String(exportWidth));
+  svg.setAttribute("height",String(height));
+  svg.setAttribute("viewBox",`0 0 ${exportWidth} ${height}`);
+  const foreign=document.createElementNS(svgNS,"foreignObject");
+  foreign.setAttribute("x","0");foreign.setAttribute("y","0");
+  foreign.setAttribute("width",String(exportWidth));foreign.setAttribute("height",String(height));
+  const htmlRoot=document.createElementNS(htmlNS,"div");
+  htmlRoot.setAttribute("xmlns",htmlNS);
+  htmlRoot.setAttribute("class",root.className);
+  htmlRoot.setAttribute("data-theme",theme||"");
+  htmlRoot.setAttribute("style",root.getAttribute("style")||"");
+  const styleNode=document.createElementNS(htmlNS,"style");
+  styleNode.textContent=styles+"\n"+captureStyle.textContent;
+  htmlRoot.appendChild(styleNode);
+  htmlRoot.appendChild(clone.cloneNode(true));
+  foreign.appendChild(htmlRoot);svg.appendChild(foreign);
+  const serialized=new XMLSerializer().serializeToString(svg);
+  const svgBlob=new Blob([serialized],{type:"image/svg+xml;charset=utf-8"});
+  const svgURL=URL.createObjectURL(svgBlob);
+  try{
+   const raster=new Image();
+   raster.decoding="sync";
+   await new Promise((resolve,reject)=>{
+    raster.onload=resolve;
+    raster.onerror=()=>reject(new Error("当前浏览器无法渲染网页样式导出，请使用系统浏览器重试。"));
+    raster.src=svgURL;
+   });
+   const canvas=document.createElement("canvas");
+   canvas.width=outputWidth;
+   canvas.height=Math.ceil(height*scale);
+   const ctx=canvas.getContext("2d",{alpha:false});
+   if(!ctx)throw new Error("当前浏览器无法创建图片画布。");
+   ctx.fillStyle=bodyStyle.backgroundColor||"#414141";
+   ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(raster,0,0,canvas.width,canvas.height);
+   return canvas;
+  }finally{URL.revokeObjectURL(svgURL);}
+ }finally{
+  root.remove();
  }
- // 3×3 SIDE A
- for(let i=0;i<9;i++)drawCard(cards[i],i,startY);
- const sideBLabelY=startY+3*(cardH+rowGap)+18;
- sectionLabel("SIDE B / BAD","03 SELECTED WORKS",sideBLabelY);
- const sideBStart=sideBLabelY+48;
- for(let i=0;i<3;i++)drawCard(cards[9+i],i,sideBStart);
- return canvas;
 }
 async function exportCatalogue(format){
  const exportButtons=document.querySelectorAll("#exportPng,#exportJpg");
