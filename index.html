@@ -157,13 +157,13 @@ body{margin:0;background:#414141;color:#f2f2ed;font-family:Arial,"Noto Sans SC",
 .entry-fields .artist-field{font-size:calc(10px * var(--type-scale, 1.5));font-weight:450;line-height:1.45;color:#d0d0ca}
 .entry-fields .review-field{font-size:calc(9px * var(--type-scale, 1.5));font-weight:400;line-height:1.65;color:#c3c3bd;min-height:34px}
 .entry-fields input:focus,.entry-fields textarea:focus{border-color:#c5ff00}
-body.pure-mode .rule,
-body.pure-mode .review-field{display:none!important}
-body.pure-mode .entry-fields{gap:1px}
-body.pure-mode .award-top{margin-bottom:5px}
-body.pure-mode .entry-fields .album-field{font-size:calc(12px * var(--type-scale, 1.5));font-weight:750;border-bottom:0;padding-bottom:1px}
-body.pure-mode .entry-fields .artist-field{font-size:calc(10px * var(--type-scale, 1.5));color:#c5c5bf;border-bottom:0;padding-top:1px}
-body.pure-mode .masthead{box-shadow:inset 0 -1px rgba(255,255,255,.1)}
+body.pure-mode .rule:not(.export-render-root *), .export-render-root.pure-mode .rule,
+body.pure-mode .review-field:not(.export-render-root *), .export-render-root.pure-mode .review-field{display:none!important}
+body.pure-mode .entry-fields:not(.export-render-root *), .export-render-root.pure-mode .entry-fields{gap:1px}
+body.pure-mode .award-top:not(.export-render-root *), .export-render-root.pure-mode .award-top{margin-bottom:5px}
+body.pure-mode .entry-fields .album-field:not(.export-render-root *), .export-render-root.pure-mode .entry-fields .album-field{font-size:calc(12px * var(--type-scale, 1.5));font-weight:750;border-bottom:0;padding-bottom:1px}
+body.pure-mode .entry-fields .artist-field:not(.export-render-root *), .export-render-root.pure-mode .entry-fields .artist-field{font-size:calc(10px * var(--type-scale, 1.5));color:#c5c5bf;border-bottom:0;padding-top:1px}
+body.pure-mode .masthead:not(.export-render-root *), .export-render-root.pure-mode .masthead{box-shadow:inset 0 -1px rgba(255,255,255,.1)}
 #modeToggle{color:#c5ff00!important}
 @media(max-width:600px){
  .award-info{padding:6px 1px 1px}
@@ -174,12 +174,12 @@ body.pure-mode .masthead{box-shadow:inset 0 -1px rgba(255,255,255,.1)}
  .entry-fields .album-field{font-size:calc(10px * var(--type-scale, 1.5))}
  .entry-fields .artist-field{font-size:calc(9px * var(--type-scale, 1.5))}
  .entry-fields .review-field{font-size:calc(8px * var(--type-scale, 1.5));line-height:1.55;min-height:30px}
- body.pure-mode .entry-fields .album-field{font-size:calc(10px * var(--type-scale, 1.5))}
- body.pure-mode .entry-fields .artist-field{font-size:calc(9px * var(--type-scale, 1.5))}
+ body.pure-mode .entry-fields .album-field:not(.export-render-root *), .export-render-root.pure-mode .entry-fields .album-field{font-size:calc(10px * var(--type-scale, 1.5))}
+ body.pure-mode .entry-fields .artist-field:not(.export-render-root *), .export-render-root.pure-mode .entry-fields .artist-field{font-size:calc(9px * var(--type-scale, 1.5))}
 }
 @media print{
  .masthead-actions,.masthead-nav,.upload-hint,.entry-fields input,.entry-fields textarea{display:none!important}
- body.pure-mode .rule{display:none!important}
+ body.pure-mode .rule:not(.export-render-root *), .export-render-root.pure-mode .rule{display:none!important}
 }
 
 
@@ -1168,6 +1168,7 @@ body{padding-top:var(--topbar-height,84px)!important;}
 .export-render-root .cover-delete{display:none!important}
 @media print{.cover-delete{display:none!important}}
 </style>
+<style id="v154-export-mode">#manageBackdrop #exportModes svg{height:80px}#manageBackdrop{max-height:calc(100dvh - var(--topbar-height,69px) - 24px);overflow-y:auto;overscroll-behavior:contain}</style>
 </head>
 <body>
 <div class="page">
@@ -1216,6 +1217,7 @@ body{padding-top:var(--topbar-height,84px)!important;}
 <label><input type="radio" name="exportLayout" value="portrait"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="40.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="68.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="96.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>竖版</b><span class="choice-mark"></span></span></label>
 </div>
 <div class="export-choice layout-choice" id="exportSquare" hidden><label class="fixed-selected"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="31.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/></svg><span class="layout-caption"><b>九宫格</b><span class="choice-mark"></span></span></label></div>
+<div class="manage-label">03 / 内容模式</div><div class="export-choice layout-choice" id="exportModes"><label><input type="radio" name="exportMode" value="detail"><svg viewBox="0 0 160 80" aria-hidden="true"><rect x="20" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="20" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="62" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="104" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>详细</b><span class="choice-mark"></span></span></label><label><input type="radio" name="exportMode" value="simple" checked><svg viewBox="0 0 160 80" aria-hidden="true"><rect x="20" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="20" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="62" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="104" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>精简</b><span class="choice-mark"></span></span></label></div>
 <button id="exportConfirm" type="button">导出图片</button>
 </div>
   <div class="manage-foot"><span>清空当前年度所有图片与文字</span><button id="clear" type="button">清空 RESET</button></div>
@@ -1437,7 +1439,7 @@ manageTrigger.setAttribute("aria-expanded","false");
 manageTrigger.addEventListener("click",e=>{
  e.stopPropagation();
  const opening=manageBackdrop.hidden;
- if(opening){document.querySelector('input[name="exportScope"][value="all"]').checked=true;document.querySelector('input[name="exportLayout"][value="landscape"]').checked=true;refreshExportChoice();}
+ if(opening){document.querySelector('input[name="exportScope"][value="all"]').checked=true;document.querySelector('input[name="exportLayout"][value="landscape"]').checked=true;document.querySelector('input[name="exportMode"][value="simple"]').checked=true;refreshExportChoice();}
  manageBackdrop.hidden=!opening;
  manageTrigger.setAttribute("aria-expanded",String(opening));
 });
@@ -1533,8 +1535,8 @@ async function waitForImage(img){
   });
  }
 }
-async function buildAnnualGridCanvas(layout="portrait"){
- // V1.53 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
+async function buildAnnualGridCanvas(layout="portrait",mode="simple"){
+ // V1.55 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
  // It never serializes HTML into SVG/foreignObject. Uploaded artwork is read
  // from the app's own data-URL records and painted directly onto a clean canvas.
  const landscape=layout==="landscape";
@@ -1548,6 +1550,7 @@ async function buildAnnualGridCanvas(layout="portrait"){
  const root=document.createElement("div");
  const bodyStyle=getComputedStyle(document.body);
  root.className="export-render-root "+document.body.className;
+ root.classList.toggle("pure-mode",mode==="simple");
  const theme=document.body.getAttribute("data-theme");
  if(theme)root.setAttribute("data-theme",theme);
  root.style.cssText=[
@@ -1603,7 +1606,7 @@ async function buildAnnualGridCanvas(layout="portrait"){
   a.replaceWith(combined);b.remove();
  }
  clone.querySelectorAll(".owner-mirror").forEach(el=>el.remove());
- const exportOwner=clone.querySelector("#ownerName");if(exportOwner){const name=document.createElement("span");name.className="export-owner-name";name.textContent=exportOwner.value||exportOwner.placeholder;exportOwner.replaceWith(name);}
+ const exportOwner=clone.querySelector("#ownerName");if(exportOwner){const name=document.createElement("span");name.className="export-owner-name";name.textContent=exportOwner.value.trim()?exportOwner.value:"";exportOwner.replaceWith(name);}
  const captureStyle=document.createElement("style");
  captureStyle.textContent=`
   .export-render-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
@@ -1661,7 +1664,7 @@ async function buildAnnualGridCanvas(layout="portrait"){
    const cs=getComputedStyle(el);if(cs.display==="none")return;
    measure.font=`${cs.fontStyle||"normal"} ${cs.fontVariant||"normal"} ${cs.fontWeight||400} ${cs.fontSize} ${cs.fontFamily}`;
    const pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
-   const lines=reviewLines(el.value||el.placeholder,measure,Math.max(10,el.clientWidth-pad-10));
+   const lines=reviewLines(el.value.trim()?el.value:"",measure,Math.max(10,el.clientWidth-pad-10));
    const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4;
    el.style.setProperty("max-height","none","important");el.style.setProperty("height",Math.ceil(lines.length*lh+(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)+8)+"px","important");
   });
@@ -1761,8 +1764,8 @@ async function buildAnnualGridCanvas(layout="portrait"){
   }
   function paintControl(el,cs,rect){
    const isArea=el.tagName==="TEXTAREA";
-   const value=el.value||el.getAttribute("placeholder")||"";
-   if(!value)return;
+   const value=el.value||"";
+   if(!value.trim())return;
    const size=setFont(cs);
    const padL=parseFloat(cs.paddingLeft)||1,padT=parseFloat(cs.paddingTop)||0;
    const maxW=Math.max(20,rect.w-padL-(parseFloat(cs.paddingRight)||1));
@@ -1823,7 +1826,7 @@ async function buildAnnualGridCanvas(layout="portrait"){
   // Paint page descendants in document order; image assets are guaranteed to be
   // app-owned data URLs, so no cross-origin resource can taint this canvas.
   await paintElement(clone);
-  // V1.53 — deterministic desktop 3-column open-frame geometry.
+  // V1.55 — deterministic desktop 3-column open-frame geometry.
   // Export is always 3 columns, even when generated on a phone. Do not read
   // responsive ::before / ::after display states from the mobile viewport.
   function gridStroke(x,y,w,h,vertical,thickness=1){
@@ -1938,11 +1941,11 @@ async function canvasToBlobWithFallback(sourceCanvas,mime,quality){
  if(sourceCanvas!==canvas){sourceCanvas.width=1;sourceCanvas.height=1;}
  throw new Error("设备仍无法完成图片编码。已尝试原尺寸及三档降级分辨率；请关闭其他应用或减少作品图片后重试。"+(lastError&&lastError.message?"（"+lastError.message+"）":""));
 }
-async function exportCatalogue(format,layout="portrait"){
+async function exportCatalogue(format,layout="portrait",mode="simple"){
  const exportButtons=document.querySelectorAll("#exportConfirm");
  exportButtons.forEach(button=>button.disabled=true);
  try{
-  const canvas=await buildAnnualGridCanvas(layout);
+  const canvas=await buildAnnualGridCanvas(layout,mode);
   const mime=format==="jpg"?"image/jpeg":"image/png";
   const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards${layout==="landscape"?"_Landscape":layout==="square"?"_SIDE_A":""}.${format}`;
   const result=await canvasToBlobWithFallback(canvas,mime,format==="jpg"?.92:undefined);
@@ -1968,14 +1971,14 @@ async function exportCatalogue(format,layout="portrait"){
   exportButtons.forEach(button=>button.disabled=false);
  }
 }
-const exportChoice=()=>({scope:document.querySelector('input[name="exportScope"]:checked').value,layout:document.querySelector('input[name="exportLayout"]:checked').value,format:"png"});
+const exportChoice=()=>({scope:document.querySelector('input[name="exportScope"]:checked').value,layout:document.querySelector('input[name="exportLayout"]:checked').value,mode:document.querySelector('input[name="exportMode"]:checked').value,format:"png"});
 function refreshExportChoice(){
  document.querySelectorAll("#manageBackdrop .export-choice label").forEach(label=>label.classList.toggle("is-selected",!!label.querySelector("input:checked")||label.classList.contains("fixed-selected")));
  const c=exportChoice();document.getElementById("exportLayouts").hidden=c.scope==="a";document.getElementById("exportSquare").hidden=c.scope!=="a";
  document.getElementById("exportConfirm").textContent="导出图片";
 }
 document.querySelectorAll('input[name^="export"]').forEach(el=>el.addEventListener("change",refreshExportChoice));refreshExportChoice();
-document.getElementById("exportConfirm").onclick=()=>{const c=exportChoice();manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue(c.format,c.scope==="a"?"square":c.layout);};
+document.getElementById("exportConfirm").onclick=()=>{const c=exportChoice();manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue(c.format,c.scope==="a"?"square":c.layout,c.mode);};
 const helpPopup=document.createElement("div");helpPopup.id="awardHelpPopup";helpPopup.hidden=true;helpPopup.setAttribute("role","dialog");document.body.appendChild(helpPopup);
 let activeHelp=null;
 function closeAwardHelp(){helpPopup.hidden=true;if(activeHelp)activeHelp.setAttribute("aria-expanded","false");activeHelp=null;}
