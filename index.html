@@ -1115,7 +1115,38 @@ body{padding-top:var(--topbar-height,84px)!important;}
 .entry-fields .review-field{overflow-wrap:anywhere;word-break:break-word;max-height:none!important}
 #manageBackdrop .layout-caption{flex-wrap:wrap}
 #manageBackdrop .scope-choice label{flex-wrap:wrap}
-</style></head>
+</style><style id="v149">
+#manageBackdrop .scope-choice label.is-selected{background:#eee;color:#111}
+#manageBackdrop .layout-choice label.is-selected{background:#262626;color:#eee;border-color:#eee}
+#manageBackdrop label.is-selected .choice-mark::before{content:"✓"}
+.owner-mirror{font:inherit;letter-spacing:inherit;cursor:text;overflow-wrap:anywhere;min-width:0;max-width:100%;margin-right:.28em}
+.owner-mirror[hidden]{display:none!important}
+#annualTitleBand #ownerName.owner-inactive{display:none!important}
+#annualTitleBand .catalogue-title{flex-wrap:wrap!important}
+#annualTitleBand .title-suffix{white-space:normal!important;min-width:0;max-width:100%}
+@media(min-width:761px){
+.live-award-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;gap:0}
+.live-award-board > section,.live-award-board .award-grid{display:contents!important}
+.live-award-board #good > .section-head{grid-column:1 / 4;grid-row:1}
+.live-award-board #bad > .section-head{grid-column:4;grid-row:1}
+.live-award-board .section-head{margin:0!important;min-width:0}
+.live-award-board .award{min-width:0;height:auto!important}
+.live-award-board #gridB > .award:nth-child(-n+2)::before{display:block!important;left:10px;right:10px;bottom:0;height:1px}
+.live-award-board #gridB > .award::after{display:none!important}
+.live-award-board::after{content:"";position:absolute;left:75%;top:0;bottom:0;width:1.5px;background:var(--line-main);pointer-events:none}
+.live-award-board #gridA > .award:nth-child(1){grid-column:1;grid-row:2}
+.live-award-board #gridA > .award:nth-child(2){grid-column:2;grid-row:2}
+.live-award-board #gridA > .award:nth-child(3){grid-column:3;grid-row:2}
+.live-award-board #gridA > .award:nth-child(4){grid-column:1;grid-row:3}
+.live-award-board #gridA > .award:nth-child(5){grid-column:2;grid-row:3}
+.live-award-board #gridA > .award:nth-child(6){grid-column:3;grid-row:3}
+.live-award-board #gridA > .award:nth-child(7){grid-column:1;grid-row:4}
+.live-award-board #gridA > .award:nth-child(8){grid-column:2;grid-row:4}
+.live-award-board #gridA > .award:nth-child(9){grid-column:3;grid-row:4}
+.live-award-board #gridB > .award:nth-child(1){grid-column:4;grid-row:2}
+.live-award-board #gridB > .award:nth-child(2){grid-column:4;grid-row:3}
+.live-award-board #gridB > .award:nth-child(3){grid-column:4;grid-row:4}
+}</style></head>
 <body>
 <div class="page">
 <header class="masthead" id="topbar">
@@ -1159,8 +1190,8 @@ body{padding-top:var(--topbar-height,84px)!important;}
 <div class="export-choice scope-choice"><label><input type="radio" name="exportScope" value="all" checked><span class="choice-mark"></span><span>SIDE A + B</span></label><label><input type="radio" name="exportScope" value="a"><span class="choice-mark"></span><span>仅 SIDE A</span></label></div>
 <div class="manage-label">02 / 排版方式</div>
 <div class="export-choice layout-choice" id="exportLayouts">
-<label><input type="radio" name="exportLayout" value="portrait" checked><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="40.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="68.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="96.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>竖版</b><span class="choice-mark"></span></span></label>
-<label><input type="radio" name="exportLayout" value="landscape"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="14.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><path d="M113.5 9 V116" stroke="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>横版</b><span class="choice-mark"></span></span></label>
+<label><input type="radio" name="exportLayout" value="landscape" checked><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="14.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>横版</b><span class="choice-mark"></span></span></label>
+<label><input type="radio" name="exportLayout" value="portrait"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="40.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="68.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="96.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>竖版</b><span class="choice-mark"></span></span></label>
 </div>
 <div class="export-choice layout-choice" id="exportSquare" hidden><label class="fixed-selected"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="31.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/></svg><span class="layout-caption"><b>九宫格</b><span class="choice-mark"></span></span></label></div>
 <button id="exportConfirm" type="button">导出图片</button>
@@ -1175,14 +1206,14 @@ body{padding-top:var(--topbar-height,84px)!important;}
  </div>
  <label class="year-field">年度 / YEAR <input id="year" value="2026" aria-label="年度"></label>
 </section>
-<section class="side-a" id="good">
+<div class="live-award-board"><section class="side-a" id="good">
  <div class="section-head"><h2>SIDE A / GOOD</h2><span>09 SELECTED WORKS</span></div>
  <div class="grid-a award-grid" id="gridA"></div>
 </section>
 <section class="side-b" id="bad">
  <div class="section-head"><h2>SIDE B / BAD</h2><span>03 SELECTED WORKS</span></div>
  <div class="grid-b award-grid" id="gridB"></div>
-</section>
+</section></div>
 <div class="smallprint"><span id="storageStatus" role="status" aria-live="polite">本地自动保存已启用 · 数据仅保存在当前浏览器</span><br>图片与文字仅保存在当前设备的浏览器中，不会上传至服务器或与其他访问者共享。建议定期导出备份。封面统一以 1:1 正方形填充显示，原始图片文件不会被修改。</div>
 <footer class="footer"><span>ONE YEAR. ONE RECORD.</span><span>SIDE A / B · PERSONAL ARCHIVE</span><span>09 + 03</span></footer>
 </div>
@@ -1290,6 +1321,11 @@ document.addEventListener("click",e=>{
  if(!e.target.closest(".theme-wrap")){themeMenu.hidden=true;themeTrigger.setAttribute("aria-expanded","false");}
 });
 const ownerInput=document.getElementById("ownerName");
+const ownerMirror=document.createElement("span");ownerMirror.className="owner-mirror";ownerMirror.tabIndex=0;ownerMirror.setAttribute("role","button");ownerMirror.setAttribute("aria-label","编辑姓名");ownerInput.after(ownerMirror);
+function editOwner(){ownerInput.classList.remove("owner-inactive");ownerMirror.hidden=true;ownerInput.focus();}
+ownerMirror.addEventListener("click",editOwner);ownerMirror.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();editOwner();}});
+ownerInput.addEventListener("blur",()=>{fitOwnerName();});
+
 function fitOwnerName(){
  const text=ownerInput.value||ownerInput.placeholder||"________";
  const cs=getComputedStyle(ownerInput);
@@ -1300,13 +1336,16 @@ function fitOwnerName(){
  const rootSize=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
  const horizontalSpace=ownerInput.value?Math.max(2,rootSize*.12):rootSize*.25;
  const minWidth=ownerInput.value?Math.max(24,rootSize*1.5):rootSize*5.8;
- const maxWidth=Math.max(minWidth,Math.min(window.innerWidth*.45,720));
- const width=Math.min(maxWidth,Math.max(minWidth,Math.ceil(measured+horizontalSpace)));
+ const maxWidth=Math.max(minWidth,ownerInput.closest(".catalogue-title").clientWidth||window.innerWidth-32);
+ const width=Math.min(maxWidth,Math.max(minWidth,Math.ceil(measured+horizontalSpace+parseFloat(cs.fontSize)*.25)));
  /* CSS rules for the title band intentionally use !important; set the
     measured width at the same priority so responsive sizing is not overridden. */
  ownerInput.style.setProperty("width",width+"px","important");
  ownerInput.style.setProperty("min-width",minWidth+"px","important");
- ownerInput.style.setProperty("max-width","45vw","important");
+ ownerInput.style.setProperty("max-width","100%","important");
+ ownerMirror.textContent=ownerInput.value||"________";
+ const editing=document.activeElement===ownerInput;
+ ownerMirror.hidden=editing;ownerInput.classList.toggle("owner-inactive",!editing);
 }
 ownerInput.addEventListener("input",()=>{fitOwnerName();state.ownerName=ownerInput.value;});
 window.addEventListener("resize",fitOwnerName);
@@ -1363,6 +1402,7 @@ manageTrigger.setAttribute("aria-expanded","false");
 manageTrigger.addEventListener("click",e=>{
  e.stopPropagation();
  const opening=manageBackdrop.hidden;
+ if(opening){document.querySelector('input[name="exportScope"][value="all"]').checked=true;document.querySelector('input[name="exportLayout"][value="landscape"]').checked=true;refreshExportChoice();}
  manageBackdrop.hidden=!opening;
  manageTrigger.setAttribute("aria-expanded",String(opening));
 });
@@ -1459,7 +1499,7 @@ async function waitForImage(img){
  }
 }
 async function buildAnnualGridCanvas(layout="portrait"){
- // V1.48 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
+ // V1.49 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
  // It never serializes HTML into SVG/foreignObject. Uploaded artwork is read
  // from the app's own data-URL records and painted directly onto a clean canvas.
  const landscape=layout==="landscape";
@@ -1507,6 +1547,7 @@ async function buildAnnualGridCanvas(layout="portrait"){
   else if(control.tagName==="SELECT"){target.value=control.value;Array.from(target.options).forEach(o=>o.toggleAttribute("selected",o.value===control.value));}
   else if(control.type!=="file"){target.value=control.value;target.setAttribute("value",control.value);}
  });
+ const liveBoard=clone.querySelector(".live-award-board");if(liveBoard)liveBoard.replaceWith(...liveBoard.children);
  if(onlyA){clone.querySelector("#bad").remove();const f=clone.querySelector(".footer");if(f){f.children[1].textContent="SIDE A · PERSONAL ARCHIVE";f.children[2].textContent="09";}clone.querySelector(".catalogue-slogan").textContent="A 面收藏热爱。";}
  if(landscape){
   const a=clone.querySelector("#good"), b=clone.querySelector("#bad");
@@ -1526,6 +1567,8 @@ async function buildAnnualGridCanvas(layout="portrait"){
   }
   a.replaceWith(combined);b.remove();
  }
+ clone.querySelectorAll(".owner-mirror").forEach(el=>el.remove());
+ const exportOwner=clone.querySelector("#ownerName");if(exportOwner){const name=document.createElement("span");name.className="export-owner-name";name.textContent=exportOwner.value||exportOwner.placeholder;exportOwner.replaceWith(name);}
  const captureStyle=document.createElement("style");
  captureStyle.textContent=`
   .export-render-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
@@ -1553,7 +1596,14 @@ async function buildAnnualGridCanvas(layout="portrait"){
   .export-render-root .entry-fields .album-field{font-size:calc(13px * var(--export-text-unit))!important;line-height:1.5!important;height:auto!important}
   .export-render-root .entry-fields .artist-field{font-size:calc(10px * var(--export-text-unit))!important;line-height:1.5!important;height:auto!important}
   .export-render-root .entry-fields .review-field{font-size:calc(9px * var(--export-text-unit))!important;line-height:1.6!important}
-  .export-render-root .award{height:auto!important}
+  .export-render-root .award,.export-render-root .landscape-board > .award{height:auto!important;padding:21px!important}
+  .export-render-root .award-top{margin-top:12px!important;margin-bottom:10px!important}
+  .export-render-root .entry-fields{gap:8px!important}
+  .export-render-root.pure-mode .entry-fields{gap:6px!important}
+  .export-render-root.pure-mode .award-top{margin-bottom:10px!important}
+  .export-render-root .export-owner-name{font:inherit;letter-spacing:inherit;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%;margin-right:.28em}
+  .export-render-root #annualTitleBand .catalogue-title{flex-wrap:wrap!important}
+  .export-render-root #annualTitleBand .title-suffix{white-space:normal!important;min-width:0;max-width:100%}
   .export-render-root .footer{font-size:calc(8px * var(--export-text-unit))!important}
 
 
@@ -1738,7 +1788,7 @@ async function buildAnnualGridCanvas(layout="portrait"){
   // Paint page descendants in document order; image assets are guaranteed to be
   // app-owned data URLs, so no cross-origin resource can taint this canvas.
   await paintElement(clone);
-  // V1.48 — deterministic desktop 3-column open-frame geometry.
+  // V1.49 — deterministic desktop 3-column open-frame geometry.
   // Export is always 3 columns, even when generated on a phone. Do not read
   // responsive ::before / ::after display states from the mobile viewport.
   function gridStroke(x,y,w,h,vertical,thickness=1){
@@ -1885,6 +1935,7 @@ async function exportCatalogue(format,layout="portrait"){
 }
 const exportChoice=()=>({scope:document.querySelector('input[name="exportScope"]:checked').value,layout:document.querySelector('input[name="exportLayout"]:checked').value,format:"png"});
 function refreshExportChoice(){
+ document.querySelectorAll("#manageBackdrop .export-choice label").forEach(label=>label.classList.toggle("is-selected",!!label.querySelector("input:checked")||label.classList.contains("fixed-selected")));
  const c=exportChoice();document.getElementById("exportLayouts").hidden=c.scope==="a";document.getElementById("exportSquare").hidden=c.scope!=="a";
  document.getElementById("exportConfirm").textContent="导出图片";
 }
