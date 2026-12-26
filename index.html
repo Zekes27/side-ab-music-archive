@@ -1110,10 +1110,15 @@ body{padding-top:var(--topbar-height,84px)!important;}
  <section class="manage-dialog" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
   <div class="manage-head"><div><div class="manage-kicker">COLLECTION MANAGEMENT</div><h2 id="manageTitle">导出年度收藏</h2></div><button id="manageClose" class="dialog-close" type="button" aria-label="关闭">×</button></div>
 <div class="manage-section">
-   <div class="manage-label">导出 / EXPORT</div>
+   <div class="manage-label">竖版 · 9 + 3</div>
    <div class="export-options">
     <button id="exportPng" type="button"><b>PNG</b><span>高清图片</span><i>↗</i></button>
     <button id="exportJpg" type="button"><b>JPG</b><span>压缩图片</span><i>↗</i></button>
+   </div>
+   <div class="manage-label" style="margin-top:12px">横版 · 4 × 3</div>
+   <div class="export-options">
+    <button id="exportLandscapePng" type="button"><b>PNG</b><span>横版高清图片</span><i>↗</i></button>
+    <button id="exportLandscapeJpg" type="button"><b>JPG</b><span>横版压缩图片</span><i>↗</i></button>
    </div>
   </div>
   <div class="manage-foot"><span>清空当前年度所有图片与文字</span><button id="clear" type="button">清空 RESET</button></div>
@@ -1409,11 +1414,12 @@ async function waitForImage(img){
   });
  }
 }
-async function buildAnnualGridCanvas(){
- // V1.43 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
+async function buildAnnualGridCanvas(layout="portrait"){
+ // V1.44 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
  // It never serializes HTML into SVG/foreignObject. Uploaded artwork is read
  // from the app's own data-URL records and painted directly onto a clean canvas.
- const exportWidth=1440;
+ const landscape=layout==="landscape";
+ const exportWidth=landscape?1920:1440;
  const maxPixels=5_500_000;
  const livePage=document.querySelector(".page");
  if(!livePage)throw new Error("无法找到年度收藏页面。");
@@ -1450,6 +1456,24 @@ async function buildAnnualGridCanvas(){
   else if(control.tagName==="SELECT"){target.value=control.value;Array.from(target.options).forEach(o=>o.toggleAttribute("selected",o.value===control.value));}
   else if(control.type!=="file"){target.value=control.value;target.setAttribute("value",control.value);}
  });
+ if(landscape){
+  const a=clone.querySelector("#good"), b=clone.querySelector("#bad");
+  const gridA=a.querySelector("#gridA"), gridB=b.querySelector("#gridB");
+  const combined=document.createElement("section");
+  combined.className="landscape-board award-grid";
+  const headA=a.querySelector(".section-head"),headB=b.querySelector(".section-head");
+  headA.classList.add("landscape-head-a");headB.classList.add("landscape-head-b");
+  combined.append(headA,headB);
+  const cardsA=[...gridA.children],cardsB=[...gridB.children];
+  for(let row=0;row<3;row++){
+   for(let col=0;col<4;col++){
+    const card=col===3?cardsB[row]:cardsA[row*3+col];
+    card.style.gridColumn=String(col+1);card.style.gridRow=String(row+2);
+    combined.appendChild(card);
+   }
+  }
+  a.replaceWith(combined);b.remove();
+ }
  const captureStyle=document.createElement("style");
  captureStyle.textContent=`
   .export-render-root{box-sizing:border-box!important;width:${exportWidth}px!important;min-width:${exportWidth}px!important;max-width:none!important}
@@ -1461,10 +1485,37 @@ async function buildAnnualGridCanvas(){
   .export-render-root.pure-mode .entry-fields{gap:1px!important}
   .export-render-root.pure-mode .award-top{margin-bottom:5px!important}
   .export-render-root *{animation:none!important;transition:none!important;caret-color:transparent!important}
+  .export-render-root .landscape-board{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;padding:0 11px!important;box-sizing:border-box!important}
+  .export-render-root .landscape-head-a{grid-column:1 / 4;grid-row:1}
+  .export-render-root .landscape-head-b{grid-column:4;grid-row:1}
+  .export-render-root .landscape-board > .section-head{margin:0!important;min-width:0}
+  .export-render-root .landscape-board > .section-head h2{font-size:16.5px!important;font-weight:700!important}
+  .export-render-root .landscape-board > .award{height:auto!important;min-width:0!important;padding:14px!important;border:0!important}
+  .export-render-root .landscape-board > .award .art{aspect-ratio:1 / 1!important}
+  .export-render-root .landscape-board > .award::before,.export-render-root .landscape-board > .award::after{display:none!important}
+
  `;
  root.appendChild(captureStyle);root.appendChild(clone);document.body.appendChild(root);
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(landscape){
+   const cards=[...clone.querySelectorAll(".landscape-board > .award")];
+   for(const card of cards){
+    card.style.removeProperty("--row-rule-height");
+    const review=card.querySelector(".review-field");
+    if(review&&getComputedStyle(review).display!=="none"){
+     review.style.setProperty("height","auto","important");
+     review.style.setProperty("height",Math.max(review.scrollHeight,32)+"px","important");
+    }
+   }
+   for(let row=0;row<3;row++){
+    const group=cards.slice(row*4,row*4+4);
+    const rules=group.map(card=>card.querySelector(".rule"));
+    rules.forEach(rule=>{rule.style.setProperty("height","auto","important");rule.style.setProperty("flex","0 0 auto","important");});
+    const max=Math.max(...rules.map(rule=>rule.getBoundingClientRect().height));
+    rules.forEach(rule=>rule.style.setProperty("height",max+"px","important"));
+   }
+  }
   const pageRect=clone.getBoundingClientRect();
   const height=Math.ceil(pageRect.height);
   if(!height||height>16000)throw new Error("导出画布高度异常，请检查页面内容。");
@@ -1627,7 +1678,7 @@ async function buildAnnualGridCanvas(){
   // Paint page descendants in document order; image assets are guaranteed to be
   // app-owned data URLs, so no cross-origin resource can taint this canvas.
   await paintElement(clone);
-  // V1.43 — deterministic desktop 3-column open-frame geometry.
+  // V1.44 — deterministic desktop 3-column open-frame geometry.
   // Export is always 3 columns, even when generated on a phone. Do not read
   // responsive ::before / ::after display states from the mobile viewport.
   function paintOpenGridLines(gridId){
@@ -1660,8 +1711,25 @@ async function buildAnnualGridCanvas(){
    });
    ctx.restore();
   }
-  paintOpenGridLines("gridA");
-  paintOpenGridLines("gridB");
+  if(!landscape){
+   paintOpenGridLines("gridA");
+   paintOpenGridLines("gridB");
+  }else{
+   const board=clone.querySelector(".landscape-board");
+   const cards=[...board.querySelectorAll(":scope > .award")];
+   ctx.save();
+   ctx.fillStyle=getComputedStyle(board).getPropertyValue("--line-main").trim()||"rgba(255,255,255,.32)";
+   cards.forEach((card,index)=>{
+    const r=relRect(card),col=index%4,row=Math.floor(index/4);
+    if(col<2)ctx.fillRect(Math.round(r.x+r.w-1),Math.round(r.y+14),1,Math.max(0,r.h-28));
+    if(row<2)ctx.fillRect(Math.round(r.x+10),Math.round(r.y+r.h-1),Math.max(0,r.w-20),1);
+   });
+   const head=relRect(board.querySelector(".landscape-head-b"));
+   const bottom=relRect(cards[11]);
+   ctx.fillStyle=getComputedStyle(board).getPropertyValue("--ink-main").trim()||ctx.fillStyle;
+   ctx.fillRect(Math.round(head.x)-1,head.y,2,bottom.y+bottom.h-head.y);
+   ctx.restore();
+  }
   try{ctx.getImageData(0,0,1,1);}catch(e){throw new Error("独立渲染画布校验失败，请检查浏览器环境。");}
   return canvas;
  }finally{root.remove();}
@@ -1719,13 +1787,13 @@ async function canvasToBlobWithFallback(sourceCanvas,mime,quality){
  if(sourceCanvas!==canvas){sourceCanvas.width=1;sourceCanvas.height=1;}
  throw new Error("设备仍无法完成图片编码。已尝试原尺寸及三档降级分辨率；请关闭其他应用或减少作品图片后重试。"+(lastError&&lastError.message?"（"+lastError.message+"）":""));
 }
-async function exportCatalogue(format){
- const exportButtons=document.querySelectorAll("#exportPng,#exportJpg");
+async function exportCatalogue(format,layout="portrait"){
+ const exportButtons=document.querySelectorAll("#exportPng,#exportJpg,#exportLandscapePng,#exportLandscapeJpg");
  exportButtons.forEach(button=>button.disabled=true);
  try{
-  const canvas=await buildAnnualGridCanvas();
+  const canvas=await buildAnnualGridCanvas(layout);
   const mime=format==="jpg"?"image/jpeg":"image/png";
-  const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards.${format}`;
+  const filename=`SIDE_AB_${document.getElementById("year").value||"YEAR"}_Awards${layout==="landscape"?"_Landscape":""}.${format}`;
   const result=await canvasToBlobWithFallback(canvas,mime,format==="jpg"?.92:undefined);
   if(format==="jpg"&&result.blob.type!=="image/jpeg")throw new Error("浏览器未生成标准 image/jpeg 数据，请改用 PNG。");
   const imageURL=await new Promise((resolve,reject)=>{
@@ -1751,6 +1819,8 @@ async function exportCatalogue(format){
 }
 document.getElementById("exportPng").onclick=()=>{manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue("png");};
 document.getElementById("exportJpg").onclick=()=>{manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue("jpg");};
+document.getElementById("exportLandscapePng").onclick=()=>{manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue("png","landscape");};
+document.getElementById("exportLandscapeJpg").onclick=()=>{manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue("jpg","landscape");};
 
 // V1.22 PUBLIC EDITION — browser-only IndexedDB persistence.
 const DB_NAME="sideab_public_edition";
