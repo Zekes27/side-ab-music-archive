@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.57</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.58</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1553,8 +1553,8 @@ async function buildAnnualGridCanvas(layout="portrait",mode="simple"){
  // from the app's own data-URL records and painted directly onto a clean canvas.
  const landscape=layout==="landscape";
  const onlyA=layout==="square";
- const exportWidth=landscape?1920:1440;
- const maxPixels=5_500_000;
+ const exportWidth=landscape?2592:1944;
+ const maxPixels=10_000_000;
  const livePage=document.querySelector(".page");
  if(!livePage)throw new Error("无法找到年度收藏页面。");
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
@@ -1579,7 +1579,7 @@ async function buildAnnualGridCanvas(layout="portrait",mode="simple"){
  }
  // Export typography is independent of viewport and inherited mobile variables.
  const exportFontScale=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--export-font-scale"))||1.5;
- const exportUnit=exportWidth/(landscape?1280:960);
+ const exportUnit=1.5; // V1.58: fixed typography; wider logical grid increases line capacity.
  root.style.setProperty("--type-scale",String(exportFontScale));
  root.style.setProperty("--export-text-unit",String(exportFontScale*exportUnit));
  root.style.fontSize=(12*exportFontScale*exportUnit)+"px";
