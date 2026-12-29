@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.58</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.59</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1179,7 +1179,7 @@ body{padding-top:var(--topbar-height,84px)!important;}
 #aiHelpDialog button{width:100%;padding:12px;background:#111;color:#fff;border:0;cursor:pointer}
 #aiHelpDialog:not([open]){display:none!important}
 #aiHelpDialog #aiHelpClose{position:absolute;top:8px;right:8px;width:auto;padding:4px 8px;background:transparent;color:#111;font-size:22px;line-height:1}
-</style></head>
+</style><style>#cardSelection[hidden],#cardPreviewNav[hidden]{display:none!important} #exportLayouts{grid-template-columns:repeat(3,minmax(0,1fr))}</style></head>
 <body>
 <div class="page">
 <header class="masthead" id="topbar">
@@ -1225,7 +1225,9 @@ body{padding-top:var(--topbar-height,84px)!important;}
 <div class="export-choice layout-choice" id="exportLayouts">
 <label><input type="radio" name="exportLayout" value="landscape" checked><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="14.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>横版</b><span class="choice-mark"></span></span></label>
 <label><input type="radio" name="exportLayout" value="portrait"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="40.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="68.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="96.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>竖版</b><span class="choice-mark"></span></span></label>
-</div>
+<label><input type="radio" name="exportLayout" value="cards"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="20" y="8" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="51" y="8" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="82" y="8" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="113" y="8" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="20" y="47" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="51" y="47" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="82" y="47" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="113" y="47" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="20" y="86" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="51" y="86" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="82" y="86" width="23" height="33" rx="1" fill="none" stroke="currentColor"/><rect x="113" y="86" width="23" height="33" rx="1" fill="none" stroke="currentColor"/></svg><span class="layout-caption"><b>独立奖项卡片</b><span class="choice-mark"></span></span></label>
+</div><div id="cardSelection" hidden style="padding:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>选择奖项</b><button type="button" id="cardsAll">全选 / 取消</button></div><div id="cardChecks"></div><div id="cardCount"></div><label>图片格式 <select id="cardFormat"><option value="png">PNG</option><option value="jpg">JPG</option></select></label></div>
+
 <div class="export-choice layout-choice" id="exportSquare" hidden><label class="fixed-selected"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="31.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/></svg><span class="layout-caption"><b>九宫格</b><span class="choice-mark"></span></span></label></div>
 <div class="manage-label">03 / 内容模式</div><div class="export-choice layout-choice" id="exportModes"><label><input type="radio" name="exportMode" value="detail"><svg viewBox="0 0 160 80" aria-hidden="true"><rect x="20" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="20" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="62" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="104" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>详细</b><span class="choice-mark"></span></span></label><label><input type="radio" name="exportMode" value="simple" checked><svg viewBox="0 0 160 80" aria-hidden="true"><rect x="20" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="20" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="62" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="104" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>精简</b><span class="choice-mark"></span></span></label></div>
 <button id="exportConfirm" type="button">导出图片</button>
@@ -1260,6 +1262,7 @@ body{padding-top:var(--topbar-height,84px)!important;}
   <button id="imageExportClose" type="button" style="border:1px solid #777;background:transparent;color:#fff;border-radius:20px;padding:8px 14px;font-size:14px">关闭 ×</button>
  </div>
  <p style="font-size:14px;line-height:1.7;color:#ddd;margin:0 auto 14px;max-width:700px">请长按下方完整图片，在系统菜单中选择「保存到照片」或「保存图片」。如果系统没有弹出菜单，请尝试在图片上再次长按。</p>
+ <div id="cardPreviewNav" hidden style="margin:12px"><button type="button">上一张</button> <span></span> <button type="button">下一张</button> <button type="button">下载全部 ZIP</button></div>
  <img id="imageExportPreviewImg" alt="年度音乐收藏导出图片" draggable="false" style="display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid #555;touch-action:pan-y;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto">
  <p id="imageExportFallback" style="font-size:12px;line-height:1.6;color:#aaa;margin:12px auto 10px">请长按图片保存到手机相册；电脑端可使用下方下载链接。</p>
  <a id="imageExportDownload" href="#" download="SIDE_AB_2026_Awards.jpg" style="display:inline-block;margin:0 auto 28px;padding:10px 18px;border:1px solid #777;border-radius:999px;color:#eee;text-decoration:none;font-size:13px">下载图片文件</a>
@@ -1451,7 +1454,7 @@ manageTrigger.setAttribute("aria-expanded","false");
 manageTrigger.addEventListener("click",e=>{
  e.stopPropagation();
  const opening=manageBackdrop.hidden;
- if(opening){document.querySelector('input[name="exportScope"][value="all"]').checked=true;document.querySelector('input[name="exportLayout"][value="landscape"]').checked=true;document.querySelector('input[name="exportMode"][value="simple"]').checked=true;refreshExportChoice();}
+ if(opening){document.querySelectorAll("#cardChecks input").forEach(x=>x.checked=true);document.querySelector('input[name="exportScope"][value="all"]').checked=true;document.querySelector('input[name="exportLayout"][value="landscape"]').checked=true;document.querySelector('input[name="exportMode"][value="simple"]').checked=true;refreshExportChoice();}
  manageBackdrop.hidden=!opening;
  manageTrigger.setAttribute("aria-expanded",String(opening));
 });
@@ -1470,6 +1473,7 @@ document.getElementById("clear").onclick=async()=>{if(!confirm("确定清空当�
 
 let activeExportObjectURL=null; let activeExportDataURL=null;
 function showImageExportPreview(imageURL,filename){
+ document.getElementById("cardPreviewNav").hidden=true;
  const preview=document.getElementById("imageExportPreview");
  const image=document.getElementById("imageExportPreviewImg");
  const title=document.getElementById("imageExportTitle");
@@ -1547,11 +1551,12 @@ async function waitForImage(img){
   });
  }
 }
-async function buildAnnualGridCanvas(layout="portrait",mode="simple"){
+async function buildAnnualGridCanvas(layout="portrait",mode="simple",selected=[]){
+ const individual=layout==="cards";
  // V1.55 — independent Canvas 2D renderer with deterministic 3-column open-frame geometry.
  // It never serializes HTML into SVG/foreignObject. Uploaded artwork is read
  // from the app's own data-URL records and painted directly onto a clean canvas.
- const landscape=layout==="landscape";
+ const landscape=layout==="landscape"||individual;
  const onlyA=layout==="square";
  const exportWidth=landscape?2592:1944;
  const maxPixels=10_000_000;
@@ -1695,13 +1700,14 @@ clone.querySelectorAll(".review-field").forEach(el=>{
   });
   const primaryLine=getComputedStyle(clone).getPropertyValue("--ink-main").trim();
   clone.querySelectorAll(".section-head").forEach(el=>{el.style.setProperty("border-top","1.5px solid color-mix(in srgb, "+primaryLine+" 48%, transparent)","important");});
+  if(individual)clone.querySelector(".landscape-board").style.alignItems="start";
   const pageRect=clone.getBoundingClientRect();
   const height=Math.ceil(pageRect.height);
   if(!height||height>16000)throw new Error("导出画布高度异常，请检查页面内容。");
-  const scale=Math.min(1,Math.sqrt(maxPixels/(exportWidth*height)));
+  let scale=individual?1:Math.min(1,Math.sqrt(maxPixels/(exportWidth*height)));
   const canvas=document.createElement("canvas");
-  canvas.width=Math.max(1,Math.floor(exportWidth*scale));
-  canvas.height=Math.max(1,Math.ceil(height*scale));
+  canvas.width=individual?1:Math.max(1,Math.floor(exportWidth*scale));
+  canvas.height=individual?1:Math.max(1,Math.ceil(height*scale));
   const ctx=canvas.getContext("2d",{alpha:false});
   if(!ctx)throw new Error("当前浏览器无法创建图片画布。");
   ctx.scale(scale,scale);
@@ -1734,7 +1740,7 @@ clone.querySelectorAll(".review-field").forEach(el=>{
    });
    imageCache.set(src,promise);return promise;
   }
-  const pageX=pageRect.left,pageY=pageRect.top;
+  let pageX=pageRect.left,pageY=pageRect.top;
   const relRect=el=>{const r=el.getBoundingClientRect();return{x:r.left-pageX,y:r.top-pageY,w:r.width,h:r.height};};
   function roundedPath(x,y,w,h,r){
    const rr=Math.max(0,Math.min(r,w/2,h/2));
@@ -1856,6 +1862,40 @@ clone.querySelectorAll(".review-field").forEach(el=>{
   }
   // Paint page descendants in document order; image assets are guaranteed to be
   // app-owned data URLs, so no cross-origin resource can taint this canvas.
+  if(individual){
+   const cards=Array.from(clone.querySelectorAll(".landscape-board > .award"));
+   if(cards.length!==12)throw new Error("奖项数量异常");
+   const rects=cards.map(c=>c.getBoundingClientRect());
+   const w=rects[0].width, maxH=Math.ceil(Math.max(...rects.map(r=>r.height)));
+   const top=65,bottom=42;
+   const logicalH=mode==="simple"?Math.max(maxH+top+bottom,w*4/3):maxH+top+bottom;
+   const outputW=1800, outputH=Math.ceil(logicalH*outputW/w);
+   if(outputH>16000||outputW*outputH>24000000)throw new Error("卡片高度超出设备安全范围，请缩短评语。");
+   const results=[];
+   for(let i=0;i<cards.length;i++){
+    const card=cards[i],id=card.dataset.id;
+    if(!selected.includes(id))continue;
+    canvas.width=outputW;canvas.height=outputH;
+    scale=outputW/w;ctx.setTransform(scale,0,0,scale,0,0);
+    ctx.fillStyle=bodyStyle.backgroundColor;ctx.fillRect(0,0,w,outputH/scale);
+    pageX=rects[i].left;pageY=rects[i].top-top;
+    await paintElement(card);
+    const cs=getComputedStyle(card),line=cs.getPropertyValue("--line-main").trim()||cs.color;
+    ctx.fillStyle=line;ctx.fillRect(21,top-1,w-42,1);ctx.fillRect(21,outputH/scale-bottom,w-42,1);
+    ctx.fillStyle=cs.color;ctx.textBaseline="alphabetic";ctx.font="bold 22px "+cs.fontFamily;
+    ctx.fillText("SIDE A / B.",21,32);
+    ctx.font="12px "+cs.fontFamily;ctx.textAlign="right";
+    ctx.fillText(document.getElementById("year").value||"",w-21,32);
+    ctx.textAlign="left";ctx.font="10px "+cs.fontFamily;
+    ctx.fillText("PERSONAL MUSIC ARCHIVE",21,outputH/scale-15);
+    ctx.textAlign="right";ctx.fillText(id[0]+String(Number(id.slice(1))+1).padStart(2,"0")+" / 12",w-21,outputH/scale-15);ctx.textAlign="left";
+    const format=document.getElementById("cardFormat").value;
+    const blob=await canvasToBlob(canvas,format==="jpg"?"image/jpeg":"image/png",format==="jpg"?.92:undefined);
+    if(blob.type!==(format==="jpg"?"image/jpeg":"image/png"))throw new Error("图片格式不匹配");
+    results.push({blob,name:`SIDE_AB_${document.getElementById("year").value||"YEAR"}_${id[0]}${String(Number(id.slice(1))+1).padStart(2,"0")}_${card.querySelector(".award-name").textContent}.${format}`});
+   }
+   return results;
+  }
   await paintElement(clone);
   // V1.55 — deterministic desktop 3-column open-frame geometry.
   // Export is always 3 columns, even when generated on a phone. Do not read
@@ -2002,14 +2042,41 @@ async function exportCatalogue(format,layout="portrait",mode="simple"){
   exportButtons.forEach(button=>button.disabled=false);
  }
 }
+const checks=document.getElementById("cardChecks");
+for(const [side,items] of [["A",A],["B",B]]){
+ const group=document.createElement("div");group.style.margin="8px 0";
+ const toggle=document.createElement("button");toggle.type="button";toggle.textContent="SIDE "+side+" 全选 / 取消";
+ toggle.onclick=()=>{const list=Array.from(group.querySelectorAll("input"));const on=!list.every(x=>x.checked);list.forEach(x=>x.checked=on);refreshExportChoice();};group.appendChild(toggle);
+ items.forEach((item,i)=>{const label=document.createElement("label");label.style.cssText="display:block;padding:5px 0";const input=document.createElement("input");input.type="checkbox";input.value=side+i;input.checked=true;input.onchange=refreshExportChoice;label.append(input,document.createTextNode(" "+item[0]));group.appendChild(label);});checks.appendChild(group);
+}
+const selectedCards=()=>Array.from(checks.querySelectorAll("input:checked")).map(x=>x.value);
+document.getElementById("cardsAll").onclick=()=>{const on=selectedCards().length!==12;checks.querySelectorAll("input").forEach(x=>x.checked=on);refreshExportChoice();};
+async function exportIndependent(mode){
+ const button=document.getElementById("exportConfirm");button.disabled=true;
+ try{
+  const entries=await buildAnnualGridCanvas("cards",mode,selectedCards());
+  const urls=await Promise.all(entries.map(e=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({url:r.result,name:e.name});r.onerror=reject;r.readAsDataURL(e.blob);})));
+  let index=0;
+  const nav=document.getElementById("cardPreviewNav");
+  const show=()=>{showImageExportPreview(urls[index].url,urls[index].name);nav.hidden=false;nav.querySelector("span").textContent=(index+1)+" / "+urls.length;nav.querySelectorAll("button")[0].disabled=index===0;nav.querySelectorAll("button")[1].disabled=index===urls.length-1;};
+  nav.querySelectorAll("button")[0].onclick=()=>{if(index>0){index--;show();}};
+  nav.querySelectorAll("button")[1].onclick=()=>{if(index<urls.length-1){index++;show();}};
+  nav.querySelectorAll("button")[2].onclick=async()=>{const data=await Promise.all(entries.map(async e=>[e.name,new Uint8Array(await e.blob.arrayBuffer())]));const url=URL.createObjectURL(aiZip(data));const a=document.createElement("a");a.href=url;a.download="SIDE_AB_Independent_Cards.zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
+  show();
+ }catch(e){alert("独立卡片导出失败："+e.message);}finally{button.disabled=false;}
+}
 const exportChoice=()=>({scope:document.querySelector('input[name="exportScope"]:checked').value,layout:document.querySelector('input[name="exportLayout"]:checked').value,mode:document.querySelector('input[name="exportMode"]:checked').value,format:"png"});
 function refreshExportChoice(){
  document.querySelectorAll("#manageBackdrop .export-choice label").forEach(label=>label.classList.toggle("is-selected",!!label.querySelector("input:checked")||label.classList.contains("fixed-selected")));
  const c=exportChoice();document.getElementById("exportLayouts").hidden=c.scope==="a";document.getElementById("exportSquare").hidden=c.scope!=="a";
- document.getElementById("exportConfirm").textContent="导出图片";
+ const cards=c.scope!=="a"&&c.layout==="cards";
+ document.getElementById("cardSelection").hidden=!cards;
+ document.getElementById("cardCount").textContent="已选 "+selectedCards().length+" / 12";
+ document.getElementById("exportConfirm").disabled=cards&&!selectedCards().length;
+ document.getElementById("exportConfirm").textContent=cards?"导出 "+selectedCards().length+" 张卡片":"导出图片";
 }
 document.querySelectorAll('input[name^="export"]').forEach(el=>el.addEventListener("change",refreshExportChoice));refreshExportChoice();
-document.getElementById("exportConfirm").onclick=()=>{const c=exportChoice();manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");exportCatalogue(c.format,c.scope==="a"?"square":c.layout,c.mode);};
+document.getElementById("exportConfirm").onclick=()=>{const c=exportChoice();manageBackdrop.hidden=true;manageTrigger.setAttribute("aria-expanded","false");if(c.scope!=="a"&&c.layout==="cards")exportIndependent(c.mode);else exportCatalogue(c.format,c.scope==="a"?"square":c.layout,c.mode);};
 
 {
  const dialog=document.getElementById("aiHelpDialog");
