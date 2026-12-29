@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.60</title>
+<title>SIDE A / B — Annual Awards Catalogue · Public Edition V1.61</title>
 <style>
 :root{--bg:#f1efe8;--paper:#faf9f4;--ink:#171816;--muted:#77776f;--line:#c9c7bd;--a:#d6a27c;--b:#9ba9ad}
 *{box-sizing:border-box}
@@ -1190,7 +1190,23 @@ body{padding-top:var(--topbar-height,84px)!important;}
 #aiHelpDialog button{width:100%;padding:12px;background:#111;color:#fff;border:0;cursor:pointer}
 #aiHelpDialog:not([open]){display:none!important}
 #aiHelpDialog #aiHelpClose{position:absolute;top:8px;right:8px;width:auto;padding:4px 8px;background:transparent;color:#111;font-size:22px;line-height:1}
-</style><style>#cardSelection[hidden],#cardPreviewNav[hidden]{display:none!important} #exportLayouts{grid-template-columns:repeat(3,minmax(0,1fr))}</style></head>
+</style><style>#cardSelection[hidden],#cardPreviewNav[hidden]{display:none!important} #exportLayouts{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* V1.61 — simplified export settings and consistent hierarchy */
+#manageBackdrop .card-selection-v161{padding:20px 0 4px!important;margin-top:18px!important;border-top:1px solid #444}
+#manageBackdrop .card-selection-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
+#manageBackdrop .card-selection-heading b{font-size:16px;font-weight:700;color:#f2f2f2;line-height:1.35}
+#manageBackdrop .card-selection-heading #cardCount{font-size:12px;font-weight:400;color:#999;white-space:nowrap;margin:0}
+#manageBackdrop .card-selection-actions{display:flex;justify-content:flex-end;margin:0 0 14px}
+#manageBackdrop #cardsAll{margin:0}
+#manageBackdrop .card-award-group{margin:14px 0 0}
+#manageBackdrop .card-award-group:first-child{margin-top:0}
+#manageBackdrop .card-award-heading{margin:0 0 9px;line-height:1.4}
+#manageBackdrop .card-award-grid{grid-gap:6px}
+#manageBackdrop .card-award-option{min-height:44px}
+#manageBackdrop .card-format-v161{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid #444}
+#manageBackdrop #exportConfirm{margin-top:22px}
+#manageBackdrop #exportModes{display:none!important}
+</style></head>
 <body>
 <div class="page">
 <header class="masthead" id="topbar">
@@ -1237,10 +1253,14 @@ body{padding-top:var(--topbar-height,84px)!important;}
 <label><input type="radio" name="exportLayout" value="landscape" checked><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="14.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/><rect x="14.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="48.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="82.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="116.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>横版</b><span class="choice-mark"></span></span></label>
 <label><input type="radio" name="exportLayout" value="portrait"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="40.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="6" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="34" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="68.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="96.0" y="62" width="23" height="23" rx="1" fill="currentColor" opacity="0.85"/><rect x="40.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="68.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/><rect x="96.0" y="95" width="23" height="23" rx="1" fill="currentColor" opacity="0.32"/></svg><span class="layout-caption"><b>竖版</b><span class="choice-mark"></span></span></label>
 <label><input type="radio" name="exportLayout" value="cards"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="50" y="5" width="60" height="116" fill="none" stroke="currentColor"/><rect x="56" y="12" width="48" height="48" fill="currentColor" opacity=".85"/><rect x="56" y="66" width="27" height="7" rx="3.5" fill="currentColor" opacity=".8"/><path d="M56 79H99 M56 86H91 M56 95H104 M56 101H104 M56 107H88" stroke="currentColor" stroke-width="2" opacity=".65"/><path d="M56 114H104" stroke="currentColor" opacity=".5"/></svg><span class="layout-caption"><b>独立奖项卡片</b><span class="choice-mark"></span></span></label>
-</div><div id="cardSelection" hidden style="padding:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>选择奖项</b><button type="button" id="cardsAll">全选 / 取消</button></div><div id="cardChecks"></div><div id="cardCount"></div><label>图片格式 <select id="cardFormat"><option value="png">PNG</option><option value="jpg">JPG</option></select></label></div>
+</div><div id="cardSelection" hidden class="card-selection-v161">
+  <div class="card-selection-heading"><b>选择需导出的奖项</b><span id="cardCount">已选 12 / 12</span></div>
+  <div class="card-selection-actions"><button type="button" id="cardsAll">取消全选</button></div>
+  <div id="cardChecks"></div>
+  <label class="card-format-v161">图片格式 <select id="cardFormat"><option value="png">PNG</option><option value="jpg">JPG</option></select></label>
+</div>
 
 <div class="export-choice layout-choice" id="exportSquare" hidden><label class="fixed-selected"><svg viewBox="0 0 160 126" aria-hidden="true"><rect x="31.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="13" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="47" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="31.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="65.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/><rect x="99.0" y="81" width="29" height="29" rx="1" fill="currentColor" opacity="0.85"/></svg><span class="layout-caption"><b>九宫格</b><span class="choice-mark"></span></span></label></div>
-<div class="manage-label">03 / 内容模式</div><div class="export-choice layout-choice" id="exportModes"><label><input type="radio" name="exportMode" value="detail"><svg viewBox="0 0 160 80" aria-hidden="true"><rect x="20" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="20" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="62" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="5" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="104" y="47" width="20" height="5" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="57" width="32" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="65" width="25" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="72" width="30" height="2" rx="1" fill="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>详细</b><span class="choice-mark"></span></span></label><label><input type="radio" name="exportMode" value="simple" checked><svg viewBox="0 0 160 80" aria-hidden="true"><rect x="20" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="20" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="20" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="62" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="62" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="20" width="36" height="36" rx="1" fill="currentColor" opacity=".85"/><rect x="104" y="61" width="24" height="4" rx="1" fill="currentColor" opacity=".65"/><rect x="104" y="69" width="30" height="3" rx="1" fill="currentColor" opacity=".65"/></svg><span class="layout-caption"><b>精简</b><span class="choice-mark"></span></span></label></div>
 <button id="exportConfirm" type="button">导出图片</button>
 <div class="ai-export-area"><button id="aiExport" type="button">导出 AI 分析包 ↗</button><button id="aiHelp" type="button">什么是 AI 分析包？</button></div>
 </div>
@@ -2076,7 +2096,7 @@ async function exportIndependent(mode){
   show();
  }catch(e){alert("独立卡片导出失败："+e.message);}finally{button.disabled=false;}
 }
-const exportChoice=()=>({scope:document.querySelector('input[name="exportScope"]:checked').value,layout:document.querySelector('input[name="exportLayout"]:checked').value,mode:document.querySelector('input[name="exportMode"]:checked').value,format:"png"});
+const exportChoice=()=>({scope:document.querySelector('input[name="exportScope"]:checked').value,layout:document.querySelector('input[name="exportLayout"]:checked').value,mode:"detail",format:"png"});
 function refreshExportChoice(){
  document.querySelectorAll("#manageBackdrop .export-choice label").forEach(label=>label.classList.toggle("is-selected",!!label.querySelector("input:checked")||label.classList.contains("fixed-selected")));
  const c=exportChoice();document.getElementById("exportLayouts").hidden=c.scope==="a";document.getElementById("exportSquare").hidden=c.scope!=="a";
